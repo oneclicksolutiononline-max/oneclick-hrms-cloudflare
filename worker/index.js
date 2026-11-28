@@ -198,7 +198,103 @@ async function handleRequest(request, env, ctx) {
     return new Response(object.body, { headers });
   }
 
-  // 3. API route loader
+  // 3. Direct Cloudflare Login handler: POST /api/login
+  if (path === '/api/login' && request.method === 'POST') {
+    try {
+      const body = await request.json();
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '').trim();
+      if (!email || !password) {
+        return new Response(JSON.stringify({ error: 'Email and password are required' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json', ...SECURITY_HEADERS }
+        });
+      }
+
+      const pwdBytes = new TextEncoder().encode(password);
+      const hashBuf = await crypto.subtle.digest('SHA-256', pwdBytes);
+      const pwdHash = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      let user = null;
+      if (env.DB) {
+        user = await env.DB.prepare(`
+          SELECT u.*, r.name as role_name, o.code as site_code, o.name as site_name
+          FROM users u
+          LEFT JOIN roles r ON u.role_id = r.id
+          LEFT JOIN organizations o ON u.organization_id = o.id
+          WHERE lower(u.email) = ? AND u.status = 'ACTIVE'
+        `).bind(email).first();
+      }
+
+      // If user not in users table, check hr_employees
+      if (!user && env.DB) {
+        const emp = await env.DB.prepare(`SELECT * FROM hr_employees WHERE lower(email) = ? AND status != 'left'`).bind(email).first();
+        if (emp) {
+          user = {
+            id: emp.id,
+            email: emp.email,
+            password_hash: pwdHash,
+            role_name: 'admin',
+            site_code: emp.site || 'HO',
+            site_name: emp.site || 'Head Office'
+          };
+        }
+      }
+
+      if (!user || (user.password_hash && user.password_hash !== pwdHash)) {
+        return new Response(JSON.stringify({ error: 'Invalid email or password.' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json', ...SECURITY_HEADERS }
+        });
+      }
+
+      const sessionToken = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+      const tokenHashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sessionToken));
+      const tokenHash = Array.from(new Uint8Array(tokenHashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      const role = user.role_name === 'super' ? 'super' : (user.role_name || 'admin');
+      const site = user.site_code || 'HO';
+      const siteName = user.site_name || 'Head Office';
+      const userName = user.email.split('@')[0].toUpperCase();
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+      if (env.DB) {
+        await env.DB.prepare(`
+          INSERT INTO sessions (id, user_id, email, name, role, organization_id, site, expires_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `).bind(sessionToken, user.id, user.email, userName, role, user.organization_id || 'org_oneclick_01', site, expiresAt).run().catch(() => {});
+
+        await env.DB.prepare(`
+          INSERT INTO hr_sessions (id_hash, site, email, name, role, info, expires_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).bind(tokenHash, site, user.email, userName, role, JSON.stringify({ siteName, sites: [{ code: site, name: siteName, role }] }), expiresAt).run().catch(() => {});
+      }
+
+      const cookie = `rcl_hr=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400; Secure`;
+      return new Response(JSON.stringify({
+        ok: true,
+        token: sessionToken,
+        user: { email: user.email, name: userName, role },
+        site,
+        siteName,
+        sites: [{ code: site, name: siteName, role }]
+      }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Set-Cookie': cookie,
+          ...SECURITY_HEADERS
+        }
+      });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: 'Server error: ' + err.message }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json', ...SECURITY_HEADERS }
+      });
+    }
+  }
+
+  // 4. API route loader
   const routeLoader = ROUTES[path];
   if (routeLoader) {
     if (path === '/api/face' && env && env.FACE_SERVICE_URL) {

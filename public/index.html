@@ -551,12 +551,23 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
 <body>
 <main class="card" id="start">
   <div class="ic" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4"/><path d="M18 14.3c1.8.8 3 2.6 3 4.7"/></svg></div>
-  <h1>HR</h1>
+  <h1>OneClick HRMS</h1>
   <p id="state">Opening…</p>
+  <div id="login_box" style="margin-top:20px;text-align:left;display:none;">
+    <div style="margin-bottom:12px;">
+      <label for="l_email" style="display:block;font-size:14px;font-weight:600;margin-bottom:4px;color:#2A3550;">Email Address</label>
+      <input type="email" id="l_email" placeholder="admin@oneclicksolution.online" style="width:100%;height:44px;border:1px solid #D7E0EF;border-radius:12px;padding:0 12px;font-size:15px;background:#fff;" autocomplete="email" required>
+    </div>
+    <div style="margin-bottom:14px;">
+      <label for="l_pwd" style="display:block;font-size:14px;font-weight:600;margin-bottom:4px;color:#2A3550;">Password</label>
+      <input type="password" id="l_pwd" placeholder="Enter password" style="width:100%;height:44px;border:1px solid #D7E0EF;border-radius:12px;padding:0 12px;font-size:15px;background:#fff;" autocomplete="current-password" required>
+    </div>
+    <button type="button" id="btn_login" class="btn" style="width:100%;border:0;cursor:pointer;padding:12px;font-size:16px;">Sign In to HRMS</button>
+  </div>
   <ul><li>Employees</li><li>Attendance</li><li>Leave</li><li>Payroll</li></ul>
   <p class="who" id="who" hidden></p>
   <p class="bad" id="bad" role="alert" hidden></p>
-  <p id="go" hidden><a class="btn" id="link" href="#">Open the Portal</a></p>
+  <p id="go" hidden><a class="btn" id="link" href="#">Open Portal</a></p>
 </main>
 <div id="app" hidden>
   <!-- (13-11-2026, the pictures he approved) the menu down the left side, the search (Ctrl K) and the site on top – in Mechanical's
@@ -1065,8 +1076,48 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
     var site = hashArg('site').toUpperCase(), who = hashArg('u').toLowerCase();
     return api('api/me').then(function (me) {
       PORTAL = me.portal || '';
-      if (me.signedIn && (!site || site === me.site) && (!who || who === String(me.user.email).toLowerCase())) return show(me, true);      // (23-11-2026) a sign-in it had: freshened at once
-      var next = function () { var s = site || (me.signedIn ? me.site : '') || lastSite(); if (EMBED || s) return signIn(s, who); toPortal('/'); };
+      if (me.signedIn && (!site || site === me.site) && (!who || who === String(me.user.email).toLowerCase())) return show(me, true);
+      var next = function () {
+        var s = site || (me.signedIn ? me.site : '') || lastSite();
+        if (EMBED || (site && PORTAL)) return signIn(s, who);
+        // Direct Cloudflare standalone sign-in
+        $('state').textContent = 'Please sign in to continue';
+        var lbox = $('login_box');
+        if (lbox) {
+          lbox.style.display = 'block';
+          $('btn_login').onclick = function() {
+            var em = ($('l_email').value || '').trim();
+            var pw = ($('l_pwd').value || '');
+            if (!em || !pw) {
+              $('bad').textContent = 'Please enter both email and password.';
+              $('bad').hidden = false;
+              return;
+            }
+            $('btn_login').disabled = true;
+            $('btn_login').textContent = 'Signing In…';
+            $('bad').hidden = true;
+            fetch('/api/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: em, password: pw })
+            }).then(function(r) { return r.json(); }).then(function(j) {
+              if (j.error) {
+                $('bad').textContent = j.error;
+                $('bad').hidden = false;
+                $('btn_login').disabled = false;
+                $('btn_login').textContent = 'Sign In to HRMS';
+                return;
+              }
+              location.reload();
+            }).catch(function(err) {
+              $('bad').textContent = err.message || 'Network error.';
+              $('bad').hidden = false;
+              $('btn_login').disabled = false;
+              $('btn_login').textContent = 'Sign In to HRMS';
+            });
+          };
+        }
+      };
       return me.signedIn ? api('api/logout', {}).catch(function () {}).then(next) : next();
     }, function (e) { msg(e.message, '', '', false); });
   }
