@@ -8,6 +8,8 @@
  * - Crons: Cloudflare Scheduled Events
  */
 'use strict';
+globalThis.__dirname = '/';
+globalThis.__filename = '/worker/index.js';
 const { Readable } = require('node:stream');
 
 // Lazy-loaded route map
