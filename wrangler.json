@@ -6,6 +6,12 @@
   "compatibility_flags": [
     "nodejs_compat"
   ],
+  "alias": {
+    "@tensorflow/tfjs": "./lib/face-shim.js",
+    "@tensorflow/tfjs-backend-wasm": "./lib/face-shim.js",
+    "@vladmandic/face-api/dist/face-api.node-wasm.js": "./lib/face-shim.js",
+    "jpeg-js": "./lib/face-shim.js"
+  },
   "d1_databases": [
     {
       "binding": "DB",
