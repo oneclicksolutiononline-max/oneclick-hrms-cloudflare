@@ -5,7 +5,8 @@
  * with its site. "My HR" has no data of its own – it is the same database.
  *   EVERYTHING goes (his word): the employees and all their details – also the KYC and bank numbers and the pay – the attendance,
  *   leave, the Rule Book, work places, months, salary and payroll, the settings and the record of who did what.
- *   NOT given: the sign-ins (hr_sessions) and the used tickets (hr_tickets) – they are not data; the face numbers of a person
+ *   NOT given: the sign-ins (hr_sessions) and the used tickets (hr_tickets) – they are not data; (20-11-2026, his word: "location
+ *   data 1 month … backup gheta yenaar nahi") the PLACES of location tracking (hr_track_points) – kept 30 days, never backed up; the face numbers of a person
  *   (hr_faces.descriptors) go as "(hidden)". A photo, a selfie or a paper is a FILE in HR's private store: a Sheet holds its
  *   place (path) only, never the file.
  *   since: only for a list that is only ever added to (for the backup's Sheet 2 and after); every other table is given whole. */
@@ -97,6 +98,13 @@ const TABLES = {
   hr_fnf: { title: 'Full & final settlements', key: 'id' },      // (its state moves on – given whole)
   // (18-11-2026, step 19) the AI calls – who, what for, cost (never the question, the paper or the answer)
   hr_ai_runs: { title: 'AI calls', key: 'id', since: 'at' },
+  // (20-11-2026, step 20) location tracking switched off for a person (his days off) – the settings; the places themselves are never given
+  hr_track_off: { title: 'Location tracking – off', key: 'id' },
+  // (21-11-2026, step 21) who verifies / approves (person by person), the things on their steps (a punch from outside, a new employee)
+  // and the transfers – given whole (their state moves on). The proof photos / voices stay in their private bucket.
+  hr_approvers: { title: 'Who verifies / approves', key: 'id' },
+  hr_flows: { title: 'Approvals – step by step', key: 'id' },
+  hr_transfers: { title: 'Transfers', key: 'id' },
   // who did what
   hr_audit: { title: 'Activity', key: 'id', since: 'at' },
 };

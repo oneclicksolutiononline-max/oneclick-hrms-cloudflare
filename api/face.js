@@ -118,13 +118,13 @@ const ACT = {
       db('GET', 'hr_face_tries?select=kind,result,match_pct,min_pct,at&employee_id=eq.' + emp.id + '&order=at.desc&limit=20'), rulesOf(s.site),
       db('GET', 'hr_face_consents?select=version,lang,given_at&employee_id=eq.' + emp.id + '&order=given_at.desc&limit=10').catch(e => { if (e && e.code === 'notinstalled') return null; throw e; })]);
     const now = (faces || []).filter(f => f.active)[0] || null; let pictures = [];
-    if (now && isAdmin(s)) { const got = await store.links((now.photos || []).map(p => p.path), 300); pictures = (now.photos || []).map(p => ({ pose: p.pose, url: got[p.path] || '' })).filter(p => p.url); }
-    return { required: !!rules.face, min: F.minOf(rules), enrolled: !!now, enrolled_at: now ? now.enrolled_at : '', model: now ? now.model : '', pictures: pictures, can_reset: isAdmin(s),
+    if (now && require('../lib/powers').has(s, 'secret')) { const got = await store.links((now.photos || []).map(p => p.path), 300); pictures = (now.photos || []).map(p => ({ pose: p.pose, url: got[p.path] || '' })).filter(p => p.url); }
+    return { required: !!rules.face, min: F.minOf(rules), enrolled: !!now, enrolled_at: now ? now.enrolled_at : '', model: now ? now.model : '', pictures: pictures, can_reset: require('../lib/powers').has(s, 'face_reset'),
       resets: (faces || []).filter(f => !f.active).map(f => ({ enrolled_at: f.enrolled_at, reset_at: f.reset_at, reset_by: f.reset_by, reason: f.reset_reason })), tries: tries || [],
       consents: (consents || []).map(c => ({ version: c.version, lang: c.lang, given_at: c.given_at, current: c.version === CONSENT.VERSION })), consent_version: CONSENT.VERSION };
   },
   async faceReset(s, x) {
-    if (!isAdmin(s)) throw fail(403, 'Only the HR Admin or the Super Admin resets a registered face.', 'role');
+    await require('../lib/powers').need(s, 'face_reset', 'Only the HR Admin or the Super Admin resets a registered face.');      // (20-11-2026) "Site HR access"
     const id = String(x.id || '').toLowerCase(), why = R.str(x.reason, 200); if (!UUID.test(id)) throw fail(404, 'This employee was not found.', 'notfound'); if (why.length < 3) throw fail(400, 'Reason: write why the face is reset.', 'reason');
     const emp = ((await db('GET', 'hr_employees?select=id,code,name&id=eq.' + id + '&site=eq.' + enc(s.site))) || [])[0]; if (!emp) throw fail(404, 'This employee was not found on this site.', 'notfound');
     const done = (await db('PATCH', 'hr_faces?employee_id=eq.' + emp.id + '&active=is.true', { active: false, reset_by: s.email, reset_at: new Date().toISOString(), reset_reason: why }, 'return=representation')) || [];
@@ -140,7 +140,8 @@ module.exports = handler(async (req, res) => {
   sameSite(req);
   const x = await readBody(req), fn = Object.prototype.hasOwnProperty.call(ACT, String(x.action)) ? ACT[x.action] : null;
   if (!fn) return send(res, 400, { error: 'Unknown action.' });
-  const s = await ses.need(req);
+  const s = await require('../lib/door').prepare(await ses.need(req));      // (20-11-2026) the HO HR = the Super Admin; the site HR's access
+  require('../lib/paygate').guard(s);      // (27-11-2026, step 16) HR paused for its subscription: no face check either
   if (s.role === 'self' && SELF.indexOf(String(x.action)) < 0) throw fail(403, 'This is for the HR office only.', 'role');
   require('../lib/pages').guard(s, x.action, SELF);      // (19-11-2026) an HR User's pages: a person's face – Employees
   try { send(res, 200, Object.assign({ ok: true }, await fn(s, x))); }

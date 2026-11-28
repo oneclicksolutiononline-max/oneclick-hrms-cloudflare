@@ -21,7 +21,7 @@ const py = (code, file) => execFileSync('python3', ['-I', '-c', code, file], { e
   try {
     await new Promise(r => setTimeout(r, 1200));
     const ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, acceptDownloads: true }); await ctx.addCookies([{ name: 'rcl_hr', value: t, domain: 'localhost', path: '/' }]); const p = await ctx.newPage(); p.on('pageerror', x => errs.push(x.message));
-    for (const f of ['xlsx-0.18.5.full.min.js', 'exceljs-4.4.0.min.js']) await p.route('**/vendor/' + f, r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(VENDOR + f) }));      // on live the ERP's own address serves them
+    for (const f of ['xlsx-0.20.3.full.min.js', 'exceljs-4.4.0.min.js']) await p.route('**/vendor/' + f, r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(VENDOR + f) }));      // on live the ERP's own address serves them
     // (19-11-2026) the Portal's api/hrlogin – a stand-in: what HR tells it of an e-mail changed ("moved")
     const portal = []; await p.route('http://127.0.0.1:9/portal/api/hrlogin', async r => { const j = JSON.parse(r.request().postData() || '{}'); portal.push(j); await r.fulfill({ contentType: 'application/json', body: JSON.stringify(Array.isArray(j.moved) ? { ok: true, moved: j.moved.map(() => ({ state: 'moved' })) } : { ok: true, signins: (j.check || []).map(() => 'has'), link: [] }) }); });
     await p.goto('http://localhost:3078/#page=employees'); await p.waitForSelector('#b_exp', { timeout: 20000 }); await p.waitForTimeout(800);

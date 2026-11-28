@@ -7,10 +7,10 @@ const sql = q => execSync('timeout 20 su postgres -c "psql -d rig_hr -tA -q"', {
   const emp = ((await db('GET', 'hr_employees?select=id,code&site=eq.' + site + '&status=neq.left&order=code')) || []).filter(e => !has[e.id])[0];
   const file = path.join(os.tmpdir(), 'opening-' + tag + '.csv'); fs.writeFileSync(file, 'Code,Name,Category,Paid leave,Comp-off\n' + emp.code + ',,,4,1.5\nNOSUCH99,,,2,\n');
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, acceptDownloads: true }), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); let askId = 0;
-  await p.route('**/vendor/xlsx-0.18.5.full.min.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync('/home/claude/rclerp/public/vendor/xlsx-0.18.5.full.min.js') }));      // on live the ERP's own address serves it
+  await p.route('**/vendor/xlsx-0.20.3.full.min.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync('/home/claude/rclerp/public/vendor/xlsx-0.20.3.full.min.js') }));      // on live the ERP's own address serves it
   try {
-    await p.goto('http://localhost:3062/#page=approvals'); await p.waitForSelector('.rb-tabs button', { timeout: 20000 }); ok(await p.locator('.rb-tabs button').count() === 4, 'Approvals has the tab "Opening leave balance"');
-    await p.click('.rb-tabs button:nth-child(4)'); await p.waitForSelector('#p_book input[type=date]');
+    await p.goto('http://localhost:3062/#page=approvals'); await p.waitForSelector('.rb-tabs button', { timeout: 20000 }); ok(await p.locator('.rb-tabs button', { hasText: 'Opening leave balance' }).count() === 1, 'Approvals has the tab "Opening leave balance"');
+    await p.click('.rb-tabs button:has-text("Opening leave balance")'); await p.waitForSelector('#p_book input[type=date]');
     const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click('text=Download the sheet (Excel)')]); ok(dl.suggestedFilename() === 'Opening_leave_balance.xlsx' && fs.statSync(await dl.path()).size > 2000, 'the sheet of the site\'s people is downloaded');
     await p.locator('#p_book input[type=file]').setInputFiles(file); await p.waitForSelector('#p_book .st.s-active', { timeout: 15000 });
     const sum = await p.locator('#p_book .rb-site').nth(1).innerText(); ok(/1 person · Paid leave 4 · Comp-off 1\.5 · 1 refused/.test(sum), 'looked at first: ' + sum.replace(/\n/g, ' | '));

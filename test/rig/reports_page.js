@@ -16,7 +16,7 @@ const { db } = require('../../lib/db'), { ACT } = require('../../api/hr');
     await new Promise(r => setTimeout(r, 1200));
     for (const role of ['admin', 'user']) {
       const ctx = await b.newContext({ viewport: { width: 1440, height: 950 } }); await ctx.addCookies([{ name: 'rcl_hr', value: await sign(role), domain: 'localhost', path: '/' }]); const p = await ctx.newPage(); p.on('pageerror', x => errs.push(x.message));
-      await p.route('**/vendor/xlsx-0.18.5.full.min.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync('/home/claude/rclerp/public/vendor/xlsx-0.18.5.full.min.js') }));
+      await p.route('**/vendor/xlsx-0.20.3.full.min.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync('/home/claude/rclerp/public/vendor/xlsx-0.20.3.full.min.js') }));
       await p.goto('http://localhost:3067/#page=reports'); await p.waitForSelector('#p_rep table', { timeout: 20000 });
       const opts = await p.locator('#p_rep select[aria-label=Report] option').allInnerTexts();
       if (role === 'admin') {

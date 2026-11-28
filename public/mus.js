@@ -1,6 +1,7 @@
 /* HR – THE MUSTER, REQUESTS, SHIFTS & RULES, the HR office's pages (step 5, 12-11-2026). hr.js opens them: HRMUS.open(page, me, init).
  *   Muster          – the month of everybody: a letter a day (P, HD, A, WO, H …); a day opens with its punches, what was entered
  *                     for it and by whom; a day is entered by hand or corrected there – always a new row, the punches stay.
+ *                     (20-11-2026) Many days at once – "Bulk correction (Excel)" – here too: one place to set attendance right.
  *   Requests        – people's requests to set an old day right: approve / refuse.
  *   Shifts & rules  – shifts, holidays, the rules with their date, and (Super Admin) the HR Admin's powers. (18-11-2026) Parts of the
  *                     Rule Book now: "Shifts & holidays" (rules), "Face & requests" (rface), "HR Admin's powers" (rpowers).
@@ -13,13 +14,14 @@
   var M = { me: null, init: null, month: '', cat: '', data: null, cfg: null, reg: 'pending', sel: null, wrap: null, side: null };
   // (18-11-2026, his answer: "sagle Rule Book madhe") shifts & holidays, the face & requests and the HR Admin's powers are parts of the
   // Rule Book now: their pages are opened from its row of parts (hr.js BOOK), not from the menu
-  var PAGES = [['muster', 'Muster'], ['requests', 'Requests'], ['rules', 'Shifts & holidays'], ['rface', 'Face & requests'], ['rpowers', 'HR Admin\'s powers']], RULES = { rules: 1, rface: 1, rpowers: 1 };
+  var PAGES = [['muster', 'Muster'], ['requests', 'Requests'], ['rules', 'Shifts & holidays'], ['rface', 'Face & requests'], ['rpowers', 'Site HR access']], RULES = { rules: 1, rface: 1, rpowers: 1 };
   var CAT = { staff: 'Staff', operator: 'Operator', driver: 'Driver', labour: 'Labour' };
   var CODE = { P: 'Present', HD: 'Half day', A: 'Absent', WO: 'Weekly off', H: 'Holiday', WOP: 'Worked on a weekly off', HP: 'Worked on a holiday', IN: 'At work now', MIS: 'IN without OUT – to be set right', L: 'Leave' };
   var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var role = function () { return M.me ? M.me.user.role : ''; };
   var isAdmin = function () { return role() === 'admin' || role() === 'super'; };
-  var may = function (p) { return role() === 'super' || (role() === 'admin' && (!M.cfg || M.cfg.powers[p] !== false)); };
+  // (20-11-2026) "Site HR access": what the HO HR / Super Admin gave this site's HR Admin / HR User (hr.js HRCAN, from init)
+  var may = function (p) { return window.HRCAN ? window.HRCAN(p) : role() === 'super' || (role() === 'admin' && (!M.cfg || M.cfg.powers[p] !== false)); };
   var dmy = function (d) { return d ? String(d).slice(0, 10).split('-').reverse().join('-') : ''; };
   var stamp = function (iso) { var t = Date.parse(iso); return isNaN(t) ? '' : dmy(new Date(t + 19800000).toISOString()) + ' ' + new Date(t + 19800000).toISOString().slice(11, 16); };
   function face(td, key) { if (window.HRDASH && window.HRDASH.face) td.insertBefore(window.HRDASH.face(td.textContent, key), td.firstChild); return td; }      // the letters of his name before it
@@ -63,8 +65,9 @@
     var pills = el('div', 'dz-pills'), mo = inp('month', M.month, { 'aria-label': 'Month' }), cat = inp('select', null, { 'aria-label': 'Category' }); mo.className = 'dz-pill'; cat.className = 'dz-pill';
     opt(cat, '', 'All categories', !M.cat); Object.keys(CAT).forEach(function (k) { opt(cat, k, CAT[k], M.cat === k); });
     mo.onchange = function () { if (mo.value) { M.month = mo.value; M.sel = null; muster(); } }; cat.onchange = function () { M.cat = cat.value; M.sel = null; muster(); };
-    var dlb = btn('dz-pill dark', 'Download (CSV)', function () { csv(); });
-    if (window.HRHEAD) window.HRHEAD.set('Muster', sub.textContent, [cat, mo, dlb]); else { pills.appendChild(cat); pills.appendChild(mo); pills.appendChild(dlb); top.appendChild(pills); root.appendChild(top); }
+    var dlb = btn('dz-pill dark', 'Download (CSV)', function () { csv(); }), nodes = [cat, mo, dlb];
+    if (bulkOk()) nodes.push(btn('dz-pill', 'Bulk correction (Excel)', function () { M.sel = null; bulk(); }));      // (20-11-2026) many days at once – here, beside the days
+    if (window.HRHEAD) window.HRHEAD.set('Muster', sub.textContent, nodes); else { nodes.forEach(function (n) { pills.appendChild(n); }); top.appendChild(pills); root.appendChild(top); }
     var wrap = el('div', 'mz-wrap mz'), card = el('div', 'dz-card'), side = el('div', 'mz-side'); side.hidden = true; wrap.appendChild(card); wrap.appendChild(side); root.appendChild(wrap); M.wrap = wrap; M.side = side;
     api('muster', { month: M.month, category: M.cat }).then(function (r) {
       M.data = r; var free = function (d) { return r.week_off.indexOf(new Date(d + 'T00:00:00Z').getUTCDay()) > -1 || r.holidays.some(function (h) { return h.day === d; }); };
@@ -90,6 +93,19 @@
       card.appendChild(el('p', 'muted', '"Days" = present + half days × ½ + weekly offs + holidays − the half days for late coming (when the rule is set). A day with IN but no OUT is counted as absent until it is set right.'));
       if (M.sel) { var w = r.rows.filter(function (x) { return x.id === M.sel.id; })[0]; if (w && r.days.indexOf(M.sel.d) > -1) day(w, M.sel.d); else M.sel = null; }
     }, fail);
+  }
+  /* (20-11-2026, asked: "ekach correction aso ki bulk madhun aso ekach thikana hun krta yaw 2 thikani as nako theus" – his answer:
+   * the Muster) ONE PLACE TO SET ATTENDANCE RIGHT: a day – pressed in the Muster (above); many days – "Bulk correction (Excel)" here.
+   * The bulk part is book.js's (the same actions, checks, approval by the Rule Book and the list of corrections made); Approvals no
+   * longer shows it (a file waiting for approval is still decided or taken back in Approvals → Requests). Shown to whom the server
+   * lets make one: the HR Admin, the HO HR, the Super Admin. */
+  function bulkOk() { return !!(window.HRBOOK && window.HRBOOK.bulk) && (window.HRCAN ? window.HRCAN('att_bulk') : (isAdmin() || !!(M.init && M.init.ho))); }
+  function bulk() {
+    var root = $('p_mus'); root.textContent = '';
+    var back = btn('dz-pill dark', '← Back to the Muster', function () { muster(); }), sub = 'Bulk correction – many people and days at once from Excel. A single day: press it in the Muster.';
+    if (window.HRHEAD) window.HRHEAD.set('Muster', sub, [back]); else { var tp = el('div', 'tools'); tp.appendChild(back); root.appendChild(tp); }
+    var body = el('div'); root.appendChild(body);
+    window.HRBOOK.bulk(body, { month: M.month, redraw: bulk, onMonth: function (m) { M.month = m; } });
   }
   function csv() {
     var r = M.data; if (!r) return; var q = function (v) { v = String(v === undefined || v === null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -187,12 +203,45 @@
     c.holidays.slice().reverse().forEach(function (h) { var tr = el('tr'); tr.style.cursor = 'default'; tr.appendChild(el('td', 'nm', dmy(h.day))); tr.appendChild(el('td', '', WD[new Date(h.day + 'T00:00:00Z').getUTCDay()])); tr.appendChild(el('td', '', h.name)); var a = el('td'); if (can) a.appendChild(btn('sm ghost', 'Remove', function () { api('holidayRemove', { id: h.id }).then(function (n) { M.cfg = n; toast('Removed.'); drawRules(); }, fail); })); tr.appendChild(a); th.body.appendChild(tr); });
     if (!c.holidays.length) th.box.appendChild(el('p', 'none', 'No holiday yet.')); root.appendChild(th.box);
   }
-  // the HR Admin's powers (the Rule Book's part "HR Admin's powers")
+  /* (20-11-2026, asked: "ho hr or super admin site hr la konte access deyche he detail madhe deu shaktil … pratek gostich access deycha ki
+   * nahi he tharwta ala pahije"; his answers: per site and role, the Portal keeps the HR User's pages) SITE HR ACCESS – the Rule Book's
+   * part (was "HR Admin's powers"): every thing, a switch for the HR Admin and one for the HR User of THIS site. The HO HR and the Super
+   * Admin change them (powerSet – each switch counts at once, written with who); everybody else sees them. Not set = as before. */
   function powersBox(root, c) {
-    head(root, 'What the HR Admin may do on this site', []);
-    var pb = el('div', 'box'); pb.style.padding = '8px 16px';
-    c.power_list.forEach(function (p) { var l = el('label', 'ck sw'), cb = inp('checkbox'); cb.setAttribute('role', 'switch'); cb.checked = c.powers[p.key] !== false; cb.disabled = role() !== 'super'; cb.onchange = function () { api('powerSet', { power: p.key, allowed: cb.checked }).then(function (n) { M.cfg = n; toast(cb.checked ? 'Given.' : 'Taken.'); }, function (e) { cb.checked = !cb.checked; fail(e); }); }; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + p.name)); pb.appendChild(l); });
-    pb.appendChild(el('p', 'muted', role() === 'super' ? 'Untick what the HR Admin of this site should not do. The Super Admin can always do everything.' : 'Only the Super Admin changes these.')); root.appendChild(pb);
+    var a = c.access; if (!a) { head(root, 'What the HR Admin may do on this site', []); root.appendChild(el('p', 'muted', 'Open the page again.')); return; }
+    /* (21-11-2026, his decision: every access is given in the Portal, as Mechanical's) nothing is decided here any more */
+    if (a.portal) {
+      var pt = el('div', 'rb-site'), pd = el('div'); pd.appendChild(el('small', '', (M.me && (M.me.siteName || M.me.site)) || 'This site'));
+      pd.appendChild(el('b', '', 'Access is given in the Portal.'));
+      pd.appendChild(el('span', '', 'What each person may do in HR – his pages and every single thing in the list below – is given to HIM by the Super Admin: Portal → Users & Access → the person → Pages → HR. Who is HO HR is given there too. Nothing is set here.'));
+      pt.appendChild(pd); root.appendChild(pt);
+      var pb = el('div', 'box acc'), pl = '';
+      a.things.forEach(function (th) { if (th.group !== pl) { pl = th.group; pb.appendChild(el('div', 'acc-g', th.group)); } var pr = el('div', 'acc-r'); pr.appendChild(el('span', '', th.name)); pb.appendChild(pr); });
+      root.appendChild(pb);
+      var ph = el('div', 'box acc-ho'); ph.appendChild(el('b', '', 'Only the HO HR and the Super Admin (never the HR of a site)')); ph.appendChild(el('p', 'muted', a.ho_only.join(' · '))); root.appendChild(ph);
+      return;
+    }
+    var top = el('div', 'rb-site'), t = el('div'); t.appendChild(el('small', '', (M.me && (M.me.siteName || M.me.site)) || 'This site'));
+    t.appendChild(el('b', '', 'The HO HR and the Super Admin can do everything in HR – always.'));
+    t.appendChild(el('span', '', 'Here: what the HR Admin and the HR User of THIS site may do. An HR User sees only the pages given to him in the Portal; here – what he may do inside them. ' + (a.can_set ? 'A switch counts at once.' : 'Only the HO HR or the Super Admin changes these.')));
+    top.appendChild(t); root.appendChild(top);
+    var box = el('div', 'box acc'), grid = function (cls) { var r = el('div', 'acc-r' + (cls ? ' ' + cls : '')); return r; };
+    var h = grid('acc-h'); h.appendChild(el('b', '', 'What')); h.appendChild(el('b', '', 'HR Admin')); h.appendChild(el('b', '', 'HR User')); box.appendChild(h);
+    var who = function (role, key) { var x = a.set[(role === 'user' ? 'user.' : '') + key]; return x ? 'Changed by ' + x.by + ' · ' + stamp(x.at) : 'As before (not changed)'; };
+    var last = '';
+    a.things.forEach(function (th) {
+      if (th.group !== last) { last = th.group; box.appendChild(el('div', 'acc-g', th.group)); }
+      var r = grid(); r.appendChild(el('span', '', th.name));
+      ['admin', 'user'].forEach(function (role) {
+        var l = el('label', 'ck sw acc-sw'), cb = inp('checkbox'); cb.setAttribute('role', 'switch'); cb.checked = !!a[role][th.key]; cb.disabled = !a.can_set;
+        cb.setAttribute('aria-label', th.name + ' – ' + (role === 'user' ? 'HR User' : 'HR Admin')); l.title = who(role, th.key);
+        cb.onchange = function () { api('powerSet', { power: th.key, role: role, allowed: cb.checked }).then(function (n) { M.cfg = n; toast(cb.checked ? 'Given.' : 'Taken.'); drawRules(); }, function (e) { cb.checked = !cb.checked; fail(e); }); };
+        l.appendChild(cb); r.appendChild(l);
+      });
+      box.appendChild(r);
+    });
+    root.appendChild(box);
+    var ho = el('div', 'box acc-ho'); ho.appendChild(el('b', '', 'Only the HO HR and the Super Admin (never the HR of a site)')); ho.appendChild(el('p', 'muted', a.ho_only.join(' · '))); root.appendChild(ho);
   }
   /* THE FACE AND THE REQUESTS (the Rule Book's part "Face & requests", 18-11-2026): the face at every attendance, how much must match and
    * who decides a request – for the whole site, from a date. The hours, the late rules and the weekly off are the Rule Book's policies

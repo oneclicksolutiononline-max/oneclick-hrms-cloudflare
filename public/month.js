@@ -83,6 +83,8 @@
   function hoPeople(root) {
     api('hoList').then(function (r) {
       var card = el('div', 'dz-card'); card.style.maxWidth = '760px'; card.appendChild(el('h3', '', 'Who is HO HR'));
+      // (21-11-2026) every access is given in the Portal: who is HO HR too
+      if (r.portal) { card.appendChild(el('p', 'muted', 'Who is HO HR is given in the Portal: Users & Access → the person → Pages → HR → "HO HR" (on each site he is HO HR for). Nothing is set here.')); root.appendChild(card); return; }
       card.appendChild(el('p', 'muted', 'The HO HR checks and approves a site\'s month. Give the e-mail the person signs in with; in the Portal he also needs HR on every site he is to see.'));
       var row = el('div', 'tools'), mail = el('input'); mail.type = 'email'; mail.placeholder = 'e-mail of the sign-in'; row.appendChild(mail);
       row.appendChild(btn('pri', 'Give HO HR', function () { api('hoSet', { email: mail.value, on: true }).then(function () { toast('Saved.'); draw(); }, fail); })); card.appendChild(row);

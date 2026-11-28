@@ -31,5 +31,5 @@ module.exports = handler(async (req, res) => {
   const cookie = await ses.create(req, c);
   if (old) { try { await db('DELETE', 'hr_sessions?id_hash=eq.' + encodeURIComponent(old.idHash), undefined, 'return=minimal'); } catch (e) { /* it ends by itself in 15 minutes */ } }
   if (!again) await audit(c.site, c.email, 'Sign-in', c.site, { role: c.role });
-  send(res, 200, { ok: true, ...band(), user: { email: c.email, name: c.name, role: c.role }, site: c.site, siteName: c.siteName, mods: c.mods, sites: c.sites, portal: portal.url() }, { 'Set-Cookie': cookie });
+  send(res, 200, { ok: true, ...band(), pay: c.pay || undefined, user: { email: c.email, name: c.name, role: c.role }, site: c.site, siteName: c.siteName, mods: c.mods, sites: c.sites, portal: portal.url() }, { 'Set-Cookie': cookie });
 });

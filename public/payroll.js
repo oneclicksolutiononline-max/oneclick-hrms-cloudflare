@@ -110,7 +110,7 @@
       var pb = add(b, 'p'); var bt = add(pb, 'button', 'Print / Save as PDF', 'padding:9px 16px;font-size:15px;margin-top:14px'); bt.onclick = function () { w.print(); };
     }, fail);
   }
-  function xlsxLib() { return new Promise(function (ok) { if (window.XLSX) return ok(true); var s = document.createElement('script'); s.src = '/vendor/xlsx-0.18.5.full.min.js'; s.onload = function () { ok(!!window.XLSX); }; s.onerror = function () { ok(false); }; document.head.appendChild(s); }); }
+  function xlsxLib() { return new Promise(function (ok) { if (window.XLSX) return ok(true); var s = document.createElement('script'); s.src = '/vendor/xlsx-0.20.3.full.min.js'; s.onload = function () { ok(!!window.XLSX); }; s.onerror = function () { ok(false); }; document.head.appendChild(s); }); }
   function bank(month) {
     api('payBank', { month: month }).then(function (r) {
       var head = ['Code', 'Name', 'Name as on bank', 'Bank', 'IFSC', 'Account number', 'Net pay'], rows = [head].concat(r.rows.map(function (x) { return [x.code, x.name, x.holder, x.bank, x.ifsc, x.account, x.net]; })); rows.push(['', 'Total', '', '', '', '', r.total]);

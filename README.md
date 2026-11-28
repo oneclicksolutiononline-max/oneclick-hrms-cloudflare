@@ -25,6 +25,17 @@ HRMS & Attendance module of the RCL ERP (One Click Solution). The plan and the o
   import") the Driver / Operator employees of ONE site for Mechanical's Driver Master ("Bring from HR"): only for Mechanical's server, with
   the same `BACKUP_EXPORT_SECRET`; it only READS and gives only id, code, name, mobile, category, status, left – nothing else of a person,
   nothing written in HR.
+* `api/falcon-employees.js` – (23-11-2026, his decision: "HR cha data base FALCON la connect kr … all RCL che … new site … new employee
+  HR madhe aala tri te yat yeyla hawa") EVERY employee of EVERY site for FALCON's server (the site mess app – Sketchline's separate
+  product): only with its own `FALCON_HR_SECRET`; it only READS and gives only id, code, name, designation, category, site, mobile,
+  status, left – no birth date, e-mail, KYC, bank, pay, photo or face; a demo site's people are left out; 1000 a page. FALCON keeps
+  that list (his yes of 23-11-2026); HR stays the master and nothing of HR is changed. No SQL step.
+* `lib/act_falcon.js` – (23-11-2026, his decision: "falcon la erp madhe nahi hr madhe jodaych … falcon hr madhe asel"; pictures N6–N8)
+  FALCON opened from HR: `falconPass` – a pass for the employee this sign-in IS (RCL ID, name, mobile, site, designation, today's
+  first punch-in – nothing else), signed with `FALCON_HR_SECRET`, 2 minutes, once; `falconCard` – the HR / ERP app's "Mess" card:
+  FALCON's answer for his site (messes, where they are, the meal on now, today's dishes), asked with the same word. "My HR" may ask
+  both. Reads only; no SQL step. Needs `FALCON_URL`. (23-11-2026) An office sign-in that is no employee (the Super Admin) gets the card
+  of the site open in the app – no pass (a pass is only for an employee).
 * Before the SQL step is run the page says so ("The HR database is not set up yet…") – nothing else happens.
 * A Preview (a branch's test deployment) works only with a database marked as a test database (`lib/preview.js`) – never the live one.
 
@@ -77,6 +88,16 @@ HRMS & Attendance module of the RCL ERP (One Click Solution). The plan and the o
     of its last contact and its own counter since switch-on; in order → it counts for its own moment; restarted, clock moved,
     older than 72 hours or out of order → `review`: the HR Admin accepts or refuses (`punchReview`, a new row – the punch stays).
   * **Phones** (`devList`, `devRelease` – HR Admin / Super Admin, with a reason); tries from another phone are listed.
+  * **One phone – whichever app (27-11-2026, step 22 – his words: "device tr same aahe n app play store aso ki apk" → "Kr he fix"):**
+    Android names the phone for an app by the app's SIGNING KEY, so the Play Store's app and the APK on one phone gave two numbers and
+    the second app had no IN / OUT ("tied to another phone"). The app (3.172.1 and newer) also sends `hw` – the phone's DRM number (Widevine's
+    device id, the same for every app of the phone), only as a SHA-256; the server keeps only a SHA-256 of that again
+    (`hr_devices.hw_hash`, written when the tied app opens HR or punches). A punch / `myAttend` from the other app of the SAME phone is
+    that phone: allowed, the tie stays the first app's, the other app's own phone key is tied as `key2_hash` at its first punch, written
+    once in the audit. Another DRM number = another phone, as before; the same DRM number tied to another person = refused (one person
+    a phone, whichever app). No `hw` (an app of before, a phone without DRM) or step 22 not run: exactly as before.
+    **SQL step 22** (`sql/hr_step22_same_phone.sql`, he runs it in rcl-hr): two new empty columns of `hr_devices`. Test:
+    `test/api.test.js` – "(step 22 …) the same phone through its other app" on the local rig.
   * **"My HR"** – the Portal's second module key `hrme` gives the role `self`: only the four actions above, no page of the office.
   * **The app's "Me" (12-11-2026, `lib/act_self.js`)** – a person's own record: `myHr` (who he is, how complete his profile is, his
     details to read – PF / UAN / ESIC / bank account masked, the papers still expected, his phone), `myDocs`, `myDocUploadUrl` /
@@ -129,7 +150,8 @@ HRMS & Attendance module of the RCL ERP (One Click Solution). The plan and the o
     (looked at first, ONE request, credited when approved, never twice); extra leave through approval.
   * **Approvals** (`lib/act_asks.js`): overtime and comp-off of a month are found from the muster and count only after "verify"
     and "approve"; a bulk correction of a month's attendance from Excel (`lib/act_import.js` – only in the person's favour, one
-    reason for the file, the punches stay; a month the HO HR approved is closed).
+    reason for the file, the punches stay; a month the HO HR approved is closed) – made in the Muster from 20-11-2026, a file
+    waiting for approval decided here.
   * **Pay** (`lib/pay.js`, `lib/act_payroll.js`): approved overtime "for pay" = the hours × a day's pay ÷ the shift's hours × the
     policy's rate; a person WITH a comp-off policy is paid an extra day only for a day approved "for pay"; unused leave is paid
     in the month of his last day when his leave policy says so. A person with no such policy is paid exactly as before. A late
@@ -442,8 +464,11 @@ designation's category beside the settings (`hr_settings`, site `*`).
 | `SUPABASE_URL` | the HR Supabase project's address |
 | `SUPABASE_SECRET_KEY` | its secret key – only in Vercel |
 | `BACKUP_EXPORT_SECRET` | (with Mechanical's update-243) the SAME long secret word as in rclerp, rcl-portal, rcl-engineering and rcl-purchase – only in Vercel. Mechanical's nightly backup asks `/api/backup-export` with it, and (update-263) Mechanical's Driver Master asks `/api/mech-drivers`; without it nothing is given |
+| `FALCON_HR_SECRET` | (23-11-2026) a long random word of its own (at least 24 letters) – only in Vercel, the SAME value as `HR_FALCON_SECRET` in FALCON's Vercel. FALCON's server asks `/api/falcon-employees` with it; without it nothing is given |
+| `FALCON_URL` | (23-11-2026) FALCON's web address, e.g. `https://wolf-rcl-erp.vercel.app` (https only) – the Mess card asks FALCON there, and the app opens FALCON's web there when the FALCON app is not on the phone. Empty = no Mess card. |
 | `RESEND_API_KEY`, `MAIL_FROM` | (step 14) the e-mail to an employee whose bank details change – the Resend key (the Portal's own may be used) and the sender, e.g. `RCL HR <hr@…>` of a domain verified in Resend. Not set: nothing is sent and the bank change says "Not told: e-mail is not set up" |
 | `CRON_SECRET` | (step 14) a long random word; Vercel sends it to `/api/jobs` with its daily timer. Not set: no timed job runs |
+| `HR_NOTIFY_SECRET` | (21-11-2026, optional) a long random word of its own for the messages' timer of Supabase (Vault `hr_cron_secret`): it opens ONLY `/api/jobs?job=notify` – so `CRON_SECRET` of today need not be known or changed |
 | `SELFIE_RETENTION_ENABLED` | (step 14) `true` = the 90-day removal of punch photos runs (daily, 03:00 India). Off until he sets it. `SELFIE_DAYS` only makes the time longer than 90 |
 | `FACE_CONSENT_REQUIRED` | (step 14) `true` = no face registration without the employee's consent – set it once the app 3.134.0 (which shows the words) is with everybody |
 | `HR_DEVICE_KEY_REQUIRED` | (step 14) `true` = a punch without the phone's own key, or with another key, is refused – set it once the app 3.134.0 is with everybody (a phone whose app was removed and put back is then released by the HR Admin, as a new phone) |
@@ -614,6 +639,117 @@ whose code is not an employee of the site, and a step file never changes a name 
 * **Never**: it approves or changes nothing – pay, bank details, faces, attendance (a unit test checks that the AI actions write nothing).
 * SQL: `sql/hr_step19_ai.sql` – one new table, only added. Nothing of today changed.
 
+## One place to set attendance right – the Muster (20-11-2026, asked: "ekach correction aso ki bulk madhun aso ekach thikana hun
+## krta yaw 2 thikani as nako theus"; his answer: the Muster)
+* **A day**: pressed in the Muster – as before (`dayGet` / `daySet`). **Many days**: "Bulk correction (Excel)" at the top of the
+  Muster (`public/mus.js` → `HRBOOK.bulk`, `public/book.js`) – the same part as before: export the month, P / HD / L where it says
+  A, import, the look first, one reason, "Set right", the list of the site's corrections; the same actions (`attImport`,
+  `attImports`), checks, powers and approval by the Rule Book. It opens on the Muster's month; "← Back to the Muster".
+* The button is shown to whom the server lets make one (the HR Admin, the HO HR, the Super Admin); the server decides anyway.
+* **Approvals has no "Bulk attendance correction" tab any more.** A file that waits for approval is decided or taken back in
+  Approvals → Requests, as before. No SQL step; nothing of the server changes; the app is not touched (HR office pages are web only).
+
+## The dashboard: who signed in and who not yet (20-11-2026, asked: "dashbord war koni koni sign in kel he samjtey but koni nahi kel
+## he samajat nahiye … sign in kona konach baki"; his picture: option B)
+* Under the red card two lists side by side (`public/dash.js` – `who`, `notIn`): **Signed in · N** – who has an IN today (at work,
+  out already, a punch to be checked) – in place of "Who is in now"; **Not signed in yet · N** – everybody else of today who is not
+  on leave and not off (weekly off / holiday): "Not signed in" (or "Absent" where the muster already counts him so), then at the
+  end those whose shift begins later today – "Shift at 20:00", not counted. All · Staff · Operator · Driver · Labour; See all.
+  This week and Coming up are the row below. A phone: one list under the other.
+* `attDash` (`lib/act_dash.js`) gives each person `shift_at` – when his shift of today begins (from the site's shifts); nothing else
+  changes, it still only reads. No SQL step. The app is not touched (HR office pages are web only).
+
+## The HO HR = the Super Admin in HR; "Site HR access" – every thing for the HR of each site (20-11-2026, asked: "super admin la jeje
+## access aahet hr related te sagle ho hr la same astil ani ho hr or super admin site hr la konte access deyche he detail madhe deu shaktil
+## … pratek gostich access deycha ki nahi he tharwta ala pahije"; his answers: the HO HR also makes / takes HO HR and approves his own
+## like the Super Admin; per site and role; the Portal keeps the HR User's pages; no SQL step)
+* **The HO HR is the Super Admin in HR** (`lib/door.js` at every door – `api/hr.js`, `api/face.js`, `api/me.js`, `api/menu.js`): an HR Admin /
+  HR User of the site whose e-mail is on the HO HR list works as the Super Admin (`s.ho`, `s.site_role` keep who he is; the header says
+  "HO HR"), on the sites where the Portal gave him HR. The refusals that named only the Super Admin now say "the HO HR or the Super Admin".
+* **Site HR access** (`lib/powers.js`, Rule Book → "Site HR access", was "HR Admin's powers"): about 40 things (`THINGS`), a switch for the
+  HR Admin and one for the HR User of THIS site, set by the HO HR or the Super Admin (`powerSet` with `role`; the Activity log says who).
+  Kept in `hr_admin_powers` – the HR Admin's under the thing's key as before, the HR User's under `user.<key>` – **no SQL step**. Not set =
+  as before (the defaults); leave's three things follow "Decide requests" until set by themselves (`from`). Every check names its thing
+  (`power.need` / `power.has`); a role that never had a thing gets the same words as before. What only the HO HR / Super Admin do
+  (`HO_ONLY`) is never given. The pages show buttons by `init.can` (`window.HRCAN`); the server decides anyway. HR User's PAGES stay in
+  the Portal. The app is not touched (the HR office's pages are web only).
+* Evidence: every one of the 230 actions called on the rig as HR Admin, HR User, HO HR and Super Admin before and after – the same for
+  the HR Admin, the HR User and the Super Admin; the HO HR now passes every one (57 refused before).
+
+## The documents gate (20-11-2026, his decision: "jy user ni documents upload keleli nastil tyana compulsory aahe document upload krne …
+## app open krel direct document upload screen yeil … adhar card pan card bank details driving lience ani eduction … ek ek ki mg submit
+## hoil … upload zalel asel tr ti screen nahi yenar … sobat anek documents … edit delet"; and: all compulsory, PAN / Licence / Education
+## may be "Not available", Aadhaar and Bank never)
+A new employee uploads his FIVE papers before the app lets him in; the app waits until he submits (`lib/act_docgate.js`, his own "My HR"
+actions). **No new SQL** – it reuses the papers of step 15 (`hr_employee_docs`, `hr_doc_na`); the files land in his "My documents" and the
+HR office sees them in "Papers to verify", the "Not available" marks too.
+* `myGate` – the five (Aadhaar, PAN, Bank, Driving licence, Education) with each one's state (uploaded / not available / to do), whether
+  the whole app **waits** (`required`) and whether **Submit** may be pressed (`submit_ready`). Done is worked out **live**: Aadhaar & Bank
+  each attached (a paper not rejected) AND PAN / Licence / Education each attached or "Not available". A **rejected** required paper brings
+  the gate back. A person who is not an employee, or a site where step 15 is not run, never waits.
+* `myDocNa` – the employee marks PAN / Licence / Education "Not available" (with a reason) or takes it back; **never** Aadhaar or Bank, and
+  not while a paper of that kind is attached. `myDocDelete` – he removes a paper of his own that HR has not verified yet (edit = remove,
+  attach again). Many files per paper are kept (upload does not replace unless `replaces` is given). The seven-day rule lets a held person
+  use these (`lib/docrule.js` `FREE`).
+* Tests: `test/api.test.js` (the five, Aadhaar/Bank cannot be N/A, many files, done by upload-or-N/A, a paper attached cannot be N/A, the
+  employee removes his own but not a verified one, a rejected paper brings the gate back); `test/unit.test.js` (the three new actions are
+  "My HR" only and each works on the employee the sign-in is). The app's screen: `rcl-mobile`.
+
+## Location tracking – Step 20 (20-11-2026, asked: "saglet main location tracking pratek employee ch karaych aahe ek tab banaw … bydefault
+## saglenche on asel off pn krta yeil date wise pn ase location data 1 month sathi asel 1 month nantr auto delet hoil backup gheta yenaar
+## nahi"; his answer: "duety in zzal ki out prynt track aasel tya nantr nahi")
+* **The phone** ("My HR", the app): every 5 minutes between his IN and his OUT – `myTrack` (shall it share now?), `trackSend` (the points,
+  once each). The server keeps a point ONLY inside one of his duty times (an IN and its OUT, or an IN still open) and not on a day it
+  is OFF for him – everything else is thrown away (`lib/act_track.js`).
+* **HR → Location tracking** (`public/track.js`): **Live** (who is on duty, his last place – at a work place / moving / outside / no
+  signal over 30 min – on the map and in a list, by category; every minute), **A person's day** (any day of the last 30: his route on
+  the map, where he stayed and how long, the distance, the gaps; a CSV; looking is written in the Activity log), **Settings** (ON for
+  everybody by itself; off for a person – the switch – or for dates, with the reason; on again ends the row, never deletes it).
+* Who: the HO HR and the Super Admin; a site's HR by **Site HR access** – "Location tracking: see" and "… switch off" (HR Admin yes,
+  HR User no, until changed).
+* **Kept 30 days**: the step's timer (pg_cron, every night) deletes older points; the page never shows older. **Never in the backup**:
+  `hr_track_points` is not in `api/backup-export.js` (the off-dates are). Supabase's own platform backups keep their copy for their
+  own few days – that is Supabase's.
+* SQL: `sql/hr_step20_tracking.sql` – two new tables, one timer; nothing of before changed.
+
+## Step 21 (21-11-2026) – who verifies / approves person by person · a punch from outside a work place
+Asked: "verification and approval te pn multiple asu shaktat he role wise nahi user wise apan set krta yaw" (his answer: "koni ekane
+nahi step by step asel"); "employee out side location madhun sign out kru shakel but tyala genuine reason deyla lagel … voice … photo
+camera madhunch … konakade verification ani kona kade approval" (IN and OUT; not approved = the punch does not count, he regularizes).
+* **Who verifies / approves** (`hr_approvers`, `lib/act_flows.js` – `apprGet` / `apprPick` / `apprSet`): per person (or the site's own
+  steps for who has none), the users who verify, then the users who approve, each in his order – ONE step at a time. Set by who may set
+  the reporting manager. Nobody decides his own; the Super Admin / HO HR may decide any step; nobody set at all = the HR office.
+* **A punch from outside** (`punch` with `outside: { reason, voice, photos }`): without them it is refused as before; with them the punch
+  is kept as every punch (never changed), marked outside, and WAITS (`hr_flows`). It counts only when the LAST step approved it
+  (`hr_punch_reviews` "accepted"); a reject = it does not count. The proof (JPG from the camera, the voice) is in the private bucket
+  `hr-proofs` (`proofUrl`). The old "doubtful punches" decision does not decide such a punch.
+* **Approvals** (`flowList` Waiting / Approved / Rejected, `flowCount`, `flowOpen`, `flowDecide`, `myFlows`) – also for a person who has
+  only "My HR" (he may be somebody's verifier). Web: Attendance → **Outside punches** (`public/flows.js`).
+* SQL: `sql/hr_step21_flows.sql` – three new tables (`hr_approvers`, `hr_flows`, `hr_transfers`), one private bucket; nothing of before
+  changed. Until it is run the new page says so; everything else works as before.
+* **Our team** (`teamAll`, `lib/act_team.js`, web: Employees → Our team – `public/team.js`): every employee of every site who has not
+  left, for everybody ("My HR" too) – only name, photo, designation, department, site, mobile, e-mail, the birthday's day and month
+  with the age (never the year); the birthdays of today and the coming week.
+* **A transfer the new site accepts** (`hr_transfers`; `transferSetup` / `transferSend` / `transferList` / `transferOpen` /
+  `transferAccept` / `transferReject`; web: Employees → Transfers): who may transfer sends a person of his site to ANY site – some days
+  or permanent. From the moment he leaves until the new site accepts, a work place of ANY site counts for his punch
+  (`act_attend.placesOf` asks `act_team.placeRule`). The new site's HR opens his record and papers and accepts – from which day, all
+  places of the site or selected ones, whom he reports to – then he is that site's employee and the HO HR is told (the notices' list);
+  or rejects with the reason. "Some days": the day after the last day he is back by itself (his next punch, or the nightly job).
+  The quick transfer of before (`empTransfer`) is unchanged.
+* **A new employee sent for verification** (`lib/act_newemp.js` – `neSetup` / `neDraft` / `neDocUrl` / `neDocRead` / `neSend` / `neList` /
+  `neOpen` / `neCancel` / `neSignin`; web: Employees → **New employees**, `public/newemp.js`): who may add an employee fills four steps –
+  1 Papers (kept under the draft's own folder; AI reads a photo and suggests, he checks) · 2 Details · 3 Work (site, all / selected work
+  places, reporting persons) · 4 Send (e-mail, WhatsApp number) – "Save draft" at every step. Sent, it goes through the SITE's own steps of
+  "Who verifies / approves" (none set: the HR office, who may "Approve a new joiner"); rejected = put right and sent again. **The last step
+  approved: the employee is made with his code** (the same checks as "Add employee"), his papers attached, his places and reporting set.
+  The one who added him never gives the last approval himself (the Super Admin excepted).
+  His sign-in stays the PORTAL's: the page of who approved asks `api/hrlogin` with `mail: true` when he may (HR Admin of the site / Super
+  Admin) – the Portal makes the user and itself sends him the letter with his sign-in; otherwise "Give sign-in" on his card. HR's server
+  keeps only what the Portal answered – nothing of a secret word (the unit test keeps that).
+  "Add employee" of before (Employees → Add) is unchanged.
+* Still to come in this work: the app's screens.
+
 ## Tests
 `timeout 120 node --test test/unit.test.js` – no real database, no network (the Portal's key and a stand-in of the database are
 made in the test).
@@ -628,6 +764,14 @@ made in the test).
 `timeout 300 bash tools/recovery_drill.sh` – (Phase 8) the rig's database copied out and restored into a scratch one, every table compared.
 `timeout 300 node test/rig/import_steps_page.js` – (18-11-2026) the Import in steps: Step 1 added, Step 2 filled in, drop-downs and notes read.
 `timeout 240 node test/rig/addemp_page.js` – (18-11-2026) Add employee in one form of 8 steps, a paper attached while adding.
+`timeout 300 node test/rig/tracking_page.js` – (20-11-2026, step 20) Location tracking: a made-up person marks IN, his phone's
+places; Live, his day (route, parts, CSV), Settings (off for a day with the reason, on again), a phone.
+`timeout 240 node test/rig/site_access_page.js` – (20-11-2026) Rule Book → Site HR access: every thing with two switches; an HR User's "+ Add
+employee" goes when it is taken (a second viewer as "user" on :3065), the server refuses it; a phone.
+`timeout 240 node test/rig/dash_signin_page.js` – (20-11-2026) the dashboard's Signed in · Not signed in yet (as the rig is, a made-up
+day: a later shift, absent, leave and off left out, a category, a phone).
+`timeout 300 node test/rig/rulebook_bulk_page.js` – (20-11-2026) one place to set attendance right: Approvals has no bulk tab, the Muster
+has a day's correction and "Bulk correction (Excel)" (export, import, the look first, set right, back to the Muster, a phone).
 **Going live (Phases 2–8): `docs/HR_GO_LIVE.md`** – the PRs in order, the SQL steps, the Vercel switches, the role matrix, backup and
 recovery, what was checked, what was not, and the acceptance checklist.
 
@@ -643,3 +787,21 @@ Asked 17-11-2026 ("lion.sketchline.si he chalu karayche main he asel"; previousl
 name the address (the Portal link that is missing; an Excel file read only inside the ERP) say `lion.sketchline.si`. Nothing else is
 changed – HR works at whichever address it is opened; `PUBLIC_URL` (`https://lion.sketchline.si/hr`) / `PORTAL_URL`
 (`https://lion.sketchline.si/portal`) in Vercel are the owner's to change.
+* **The relieving date in the employee's form (23-11-2026, asked: "ethe relieving date ka takta yet nahi"):** Change → step 2 "Work" →
+  "Relieving date" is typed there too (an employee of today, by who may relieve – `emp_exit`). After **Save** the same **Relieve** box
+  opens with that date: the reason is asked, and **Relieve** relieves him (`empExit` – the same action, the same checks; nothing is
+  deleted). Adding an employee: no relieving date. No SQL step; nothing of the server is changed.
+* **What the Portal gives reaches an open HR page at once (23-11-2026, asked: "15 minute che theu nko lagech hoyla haw"):** the page
+  asks the Portal for a fresh ticket when it opens on a sign-in it had, when it comes back into view (another tab / window, after 15
+  seconds) and every minute while it is seen (it was 10 minutes); when the ticket brings other pages or things he may do, the page
+  reads them again and draws itself again (`HR.refresh` – not while one of his boxes is open). The server checks every action with
+  the fresh sign-in. `test/rig/access_now_page.js` (a browser, made-up answers). No SQL step.
+
+## HR's subscription (27-11-2026 – the Portal's step 16; no SQL step here)
+
+The Portal (Portal → Subscriptions) decides whether HR is paid for and writes it into HR's ticket as `pay` – ok, trial, due (inside the
+grace days), paused (not paid, grace over) or free – with who pays (the company or each employee). HR only obeys (`lib/paygate.js`):
+**paused** refuses every action of `api/hr.js` and the face check of `api/face.js` with code `paused` (HTTP 402) and the words in English,
+Marathi and Hindi; `api/me` and `api/sso` say `pay`, and the web page shows the message instead of HR (the payment is made in the app,
+through the Portal's Razorpay link). Nothing is ever deleted or changed for money; HR opens again with the next ticket after the payment.
+A ticket without `pay` (a Portal of before, nobody asked to pay, a person it does not reach, the Super Admin) = HR exactly as before.

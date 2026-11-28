@@ -68,7 +68,7 @@
     api('docList', { id: W.e.id }).then(function (r) {
       body.textContent = ''; var miss = r.docsMissing || [], have = (r.docs || []).filter(function (d) { return d.active; });
       body.appendChild(el('p', miss.length ? 'warn' : 'muted', miss.length ? 'Still to attach: ' + miss.join(', ') + '.' : 'Every paper his category needs is attached.'));
-      if (have.length) { var ul = el('ul', 'hist'); have.forEach(function (d) { var k = r.kinds.filter(function (x) { return x.key === d.kind; })[0]; ul.appendChild(el('li', '', (k ? k.name : d.kind) + (d.number ? ' · ' + d.number : '') + (d.expires_on ? ' · valid up to ' + dmy(d.expires_on) : '') + ' · ' + ({ submitted: 'submitted', under_verification: 'under verification', verified: 'verified', rejected: 'rejected' }[d.status] || 'attached'))); }); body.appendChild(ul); }
+      if (have.length) { var ul = el('ul', 'hist'); have.forEach(function (d) { var k = r.kinds.filter(function (x) { return x.key === d.kind; })[0]; ul.appendChild(el('li', '', (k ? k.name : d.kind) + (d.number ? ' · ' + d.number : '') + (d.expires_on ? ' · valid up to ' + dmy(d.expires_on) : '') + ' · ' + (d.status === 'rejected' ? 'rejected – attach it again' : 'attached'))); }); body.appendChild(ul); }
       // one row to attach: the kind (the missing ones first), number, dates, the file
       var kinds = r.kinds.slice().sort(function (a, b) { return (miss.indexOf(a.name) > -1 ? 0 : 1) - (miss.indexOf(b.name) > -1 ? 0 : 1); });
       var g = el('div', 'grid g3'), wrap = function (label, i, cls) { var d = el('div', cls || ''); var l = el('label', '', label); i.id = 'ae_' + Math.random().toString(36).slice(2, 7); l.htmlFor = i.id; d.appendChild(l); d.appendChild(i); g.appendChild(d); return d; };

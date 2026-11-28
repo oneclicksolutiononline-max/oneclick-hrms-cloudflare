@@ -58,6 +58,18 @@ Store, Engineering and Purchase; the short version:
   kept 90 days (longer under a hold). The HR Admin / Super Admin make projects and work places (a point + metres, an area, along
   the road; for whom; one by one or many at once); a real **site** stays the Portal's. Labour without a phone: the HR Admin's
   manual entry (reason, who, when – always).
+* **A punch from outside a work place (21-11-2026, step 21 – his decision; it changes "nothing outside a work place"):** IN or OUT from
+  outside is kept ONLY with his reason (spoken → text, or typed), his voice and a photo taken by the camera; it WAITS and counts only
+  when the last of his steps approved it – rejected = it does not count, he asks to set the day right. **Who verifies / approves is set
+  person by person, never by role, and they decide STEP BY STEP in the order set** (`hr_approvers`, `hr_flows`, `lib/act_flows.js`).
+* **A new employee sent for verification · a transfer the new site accepts · Our team (21-11-2026, step 21):** who may add an employee
+  makes a DRAFT (papers first, AI suggests, four steps) and sends it through the SITE's steps of "Who verifies / approves"; the employee
+  is made – code, papers, places, reporting – only when the LAST step approved; his sign-in and the letter with it are the Portal's
+  (`api/hrlogin`, `mail: true`) – HR's server still has nothing of a secret word. A transfer is SENT to any site (some days / permanent)
+  and the NEW site's HR accepts it (from which day, all / selected places, reporting) – until then a work place of any site counts for
+  his punch; the HO HR is told. "Our team": every site's people for everybody – name, photo, designation, site, mobile, e-mail, the
+  birthday with the age, never the year. (His later decision: these office things come to the app too – "HR office pages web only" of
+  18-11-2026 no longer holds for them.)
 * **Security, Phase 1 (18-11-2026 – the master prompt and his answers; the doc "RCL ERP – HR Enterprise Build"):** each company
   has its OWN HR database (no company column in `rcl-hr`); a bank change waits for the HO HR / Super Admin (never who asked, never
   the employee himself) and the employee is told by e-mail; nobody decides his own (the Super Admin excepted); the nightly backup
@@ -88,6 +100,17 @@ Store, Engineering and Purchase; the short version:
 * **AI, Phase 7 (18-11-2026, step 19):** one provider-independent door (Vercel settings, OFF until set); every call logged with tokens and
   cost (never the content); it reads a paper's photo, answers from the published policies, shows checks – it NEVER approves or changes
   pay, bank details, faces or attendance.
+* **An employee's papers with AI (21-11-2026, asked: "document cha jo option aahe tyat ai pn asel … ai read krel ani form bharel … step wise
+  … ani ekdam ek sath pn"; his three pictures approved):** on his page's "Documents" – one by one (the papers still to attach) or up to ten
+  photos at once: the photo is kept (`docUploadUrl`), read (`aiReadUpload` – which paper, its number and dates; name and date of birth
+  beside his record), the form filled; the HR office checks and saves (`docAdd`). Web, HR office only (who has "Upload papers" and "Read a
+  paper with AI"); the form of the paper only – his profile and bank details are never filled or changed by it. No SQL step.
+* **A paper is there when it is attached – no verification (21-11-2026, his decision: "document upload hot aahet te verification and
+  approval sathi jatat – as nko … edit delete change as option astil"; "delete mhanje yaditun jail … tya thikani new add krta yeil";
+  "employee pn swata update kru shakel"; "adhi reject zalel parat jodayla sang"):** nothing waits to be verified or approved; no state
+  "Submitted / Under verification / Verified" is shown anywhere (an app of before reads an attached paper as done). On every paper –
+  the HR office's and the employee's own: Edit (number, dates – `docEdit` / `myDocEdit`), Change (a new file in its place), Delete (it
+  leaves the list and stays in the record). A paper rejected before still asks for a new one. This replaces the papers' part of Phase 2.
 * **Every policy is of its own site (18-11-2026, his correction: "HO chi policy HO sathi, VTR chi VTR sathi, CTR chi CTR sathi"):** a
   Rule Book policy and a company policy are kept for the site open at the top when they are made; lists, changes and giving show only
   that site's – the Super Admin too; a person is asked only for his own site's. One made before for "every site" is of the sites where
@@ -100,6 +123,36 @@ Store, Engineering and Purchase; the short version:
   version; a day keeps the version of that day) – a rule left empty is not applied, no number in the code. A manual entry, a
   correction and an approved request are NEW rows (old times, new times, reason, who, when); the punches stay. **The Super
   Admin gives or takes each power of the HR Admin per site** (`hr_admin_powers`).
+* **Every access is given in the PORTAL (21-11-2026, his decision: "konala kay access deycha te hr rule book madhe gheu nko … portal madhe
+  asel, jas apan mechanical ch keley … ho hr aso ki site hr admin or user"):** the Super Admin gives each PERSON, per site, his pages, each
+  single thing he may do (the keys of `lib/powers.js` – an HR Admin too) and "HO HR" in the Portal (Users & Access → the person → Pages →
+  HR); the ticket carries it (`acc`, `can`, `ho`) and HR does exactly that. The Rule Book's "Site HR access" and "Who is HO HR" only say
+  so – nothing is set in HR (`powerSet` / `hoSet` refuse). A sign-in of a Portal of before (no `acc`) works as before.
+* **The Rule Book says it plainly (21-11-2026, asked: "policy pages khup kami samjutiche aahet … all asel tr all, ek jri miss asel tr
+  partial … pop madhun confirmations … kay kel ki kay hotey"):** each kind shows what is in force today and for whom – All / Partial /
+  Not in force with the numbers (the site's, their own, none – a number opens those people); what a policy of the kind does and what
+  each button does; and making, changing, giving (the site / people), closing and deleting are done only after a confirmation that
+  says what will happen (a date before today: the days are counted again). `rbList` carries `counts`. No SQL step.
+* **AI and identity papers (the audit of 21-11-2026, issue 2):** a photo of an Aadhaar card, a PAN card, a driving licence, a bank
+  paper, a salary slip, a caste certificate or an "Other document" – and a photo whose kind is not said – is NOT sent to the AI service; the server refuses
+  before the file is opened (`lib/ai.js` `paperGate`). The Super Admin may allow them: `HR_AI_SENSITIVE_DOCS=true` in Vercel (off until
+  he sets it). Other papers, the policy assistant and the checks are as before; nothing of a paper is logged.
+* **An approved leave is paid only from a balance (21-11-2026, his decision: "balance leave nahi ani leave approved aahe tari te paid
+  nasel … november pasun"):** for everybody and every site, whatever leave policy he is under (the site's policy of before and a bulk
+  correction's leave too), for every day from 1 November 2026 (`lib/leave.js`, `NEED_BALANCE_FROM`); without a balance the day stays
+  absent. Days before it count as they did. No SQL step.
+* **No punch without network (21-11-2026, his decision after the security scan: "offline punch not allow"):** the app (3.164.0) keeps
+  no punch on the phone when there is no network; the server refuses a punch marked "offline" when he sets `HR_OFFLINE_PUNCH=off` in
+  Vercel (after everybody has the new app – until then an old app's kept punch is taken as before). This replaces "no network: the
+  phone keeps the punch" of 12-11-2026.
+* **HR's subscription (27-11-2026, the Portal's step 16 – his words: "ata hr modual madhe payment lawayche aahe … sadhya hr modual connect
+  kruya"; his answers: the company or each employee pays – set in the Portal; beta testers first):** the Portal decides and writes `pay`
+  into the ticket (ok / trial / due / paused / free, who pays); HR only obeys (`lib/paygate.js`): **paused** = every action and the face
+  check refused (402 "paused", the words in three languages), the web shows the message, the app shows "Pay" (paid through the Portal);
+  nothing is deleted or changed. No `pay` = HR exactly as before. No SQL step.
+* **One phone – whichever app (27-11-2026, step 22, his words: "device tr same aahe n app play store aso ki apk" → "Kr he fix"):** the
+  Play Store's app and the APK on the same phone are ONE phone: the app sends the phone's DRM number (Widevine, the same for every app of
+  the phone; only a SHA-256 – kept here as a SHA-256 again); "one phone a person, one person a phone" stays. No DRM number: as before.
 * **"My HR" (`hrme`):** a second module key of the Portal for an employee who uses HR only for himself (role `self`): his own
   attendance and nothing of the office's pages. The employee is found by the e-mail of his sign-in in the Employee Master.
 * **Payroll for everybody**, by category and salary type; PF, ESIC, PT, LWF, TDS and the late / absent rules are settings with

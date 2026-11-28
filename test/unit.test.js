@@ -134,7 +134,7 @@ test('the SQL step: only adds, four tables, row level security on and nothing fo
 test('the menu, the page and the hosting: one page, nothing of an employee, never listed by a search engine, Mumbai', async () => {
   const menu = require('../api/menu'); const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, end(b) { this.body = JSON.parse(b); } };
   await menu({ method: 'GET', headers: {} }, res);
-  assert.deepStrictEqual(res.body, { module: 'hr', name: 'HR', pages: [{ key: 'dashboard', name: 'Dashboard' }, { key: 'employees', name: 'Employees' }, { key: 'attendance', name: 'Attendance' }, { key: 'places', name: 'Work places' }, { key: 'muster', name: 'Muster' }, { key: 'requests', name: 'Requests' }, { key: 'phones', name: 'Phones' }, { key: 'rulebook', name: 'Rule Book' }, { key: 'leave', name: 'Leave' }, { key: 'month', name: 'Month verification' }, { key: 'payroll', name: 'Payroll' }, { key: 'lists', name: 'Lists' }, { key: 'departments', name: 'Departments' }, { key: 'designations', name: 'Designations' }] }, 'nobody signed in here yet: every page is listed');
+  assert.deepStrictEqual(res.body, { module: 'hr', name: 'HR', pages: [{ key: 'dashboard', name: 'Dashboard' }, { key: 'employees', name: 'Employees' }, { key: 'attendance', name: 'Attendance' }, { key: 'places', name: 'Work places' }, { key: 'muster', name: 'Muster' }, { key: 'requests', name: 'Requests' }, { key: 'phones', name: 'Phones' }, { key: 'rulebook', name: 'Rule Book' }, { key: 'leave', name: 'Leave' }, { key: 'month', name: 'Month verification' }, { key: 'tracking', name: 'Location tracking' }, { key: 'payroll', name: 'Payroll' }, { key: 'lists', name: 'Lists' }, { key: 'departments', name: 'Departments' }, { key: 'designations', name: 'Designations' }] }, 'nobody signed in here yet: every page is listed');
   assert.ok(menu.mayOpen('all', 'user') && !menu.mayOpen('admin', 'user') && menu.mayOpen('admin', 'admin') && menu.mayOpen('admin', 'super'));
   const page = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8'), v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   for (const m of page.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)) new Function(m[1]);
@@ -191,24 +191,25 @@ test('the pages\' script: the Excel / CSV columns are found by their usual names
 
 test('the actions: every one asks the sign-in first; the Admin\'s ones are refused to an HR User; nothing deletes an employee', () => {
   const src = fs.readFileSync(path.join(root, 'api', 'hr.js'), 'utf8'), { ACT } = require('../api/hr');
-  assert.deepStrictEqual(Object.keys(ACT), ['init', 'masterSave', 'empList', 'empGet', 'empPick', 'empSave', 'empTransfer', 'empExit', 'empDelete', 'empExport', 'privGet', 'privSave', 'docList', 'docUploadUrl', 'docAdd', 'docLink', 'empPhotos', 'docRemove', 'signinPeople',
+  assert.deepStrictEqual(Object.keys(ACT), ['init', 'masterSave', 'empList', 'empGet', 'empPick', 'empSave', 'empTransfer', 'empExit', 'empDelete', 'empExport', 'privGet', 'privSave', 'docList', 'docUploadUrl', 'docAdd', 'docLink', 'empPhotos', 'docEdit', 'docRemove', 'signinPeople',
     'signinLinked', 'empImport', 'placeList', 'projSave', 'placeSave', 'placeBulk', 'placeImport', 'placeRemove', 'placeMap', 'placePeople', 'placePerson', 'placeGuest', 'placeAnywhere', 'placeAccess', 'placeAccessSet', 'devList', 'devRelease',
     'punchDay', 'punchSelfie', 'punchReview', 'myAttend', 'selfieUrl', 'punch', 'attSetup', 'shiftSave', 'shiftRemove', 'holidaySave', 'holidayRemove', 'rulesSave', 'powerSet', 'muster', 'empAround', 'dayGet', 'daySet', 'regList',
     'regDecide', 'myMonth', 'regAsk', 'myRegs', 'teamRegs', 'teamRegDecide', 'attDash', 'profGet', 'profSave', 'profRowSave', 'profRowRemove', 'listAll', 'listSave', 'profRequiredSave', 'myLeave', 'leaveAsk', 'leaveChange', 'leaveCancel',
     'teamLeaves', 'teamLeaveDecide', 'leaveList', 'leaveEdit', 'leaveRemove', 'leaveRemoveMany', 'leaveDecide', 'leaveBalances', 'leaveAdjust', 'leaveZero', 'leavePolicy', 'leavePolicySave', 'monthList', 'monthVerify', 'monthReturn', 'monthApprove', 'monthReopen', 'monthSites', 'hoList',
     'hoSet', 'salaryGet', 'salaryAsk', 'salaryWaiting', 'salaryDecide', 'payList', 'payFlags', 'payAdjust', 'payLock', 'paySettings', 'paySettingsSave', 'advList', 'advGive', 'advClose', 'mySlips', 'hrComing', 'paySlipOf', 'payBank',
     'sheetCols', 'sheetImport', 'sheetExport', 'masterDelete', 'masterSeed', 'empPage', 'rbList', 'rbSave', 'rbClose', 'rbDelete', 'rbDefault', 'rbAssign', 'rbPeople', 'rbOf', 'rbDayOff', 'askList', 'askDecide', 'askCancel',
-    'extraFind', 'extraAsk', 'leaveOpening', 'leaveCreditAsk', 'leaveLedger', 'attImport', 'attImports', 'myLeavePaperUrl', 'myLeaveFiles', 'myLeaveFileUrl', 'myLeaveFileAdd', 'myLeaveFileLink', 'myLeaveFileRemove', 'leaveFiles', 'leaveFileUrl',
-    'leaveFileAdd', 'leaveFileLink', 'leaveFileRemove', 'langSet', 'bankList', 'bankDecide', 'holdList', 'holdSave', 'holdRelease', 'repPick', 'repGet', 'repSet', 'repEnd', 'docQueue', 'docTake', 'docVerify', 'docNa', 'docEvents',
+    'extraFind', 'extraAsk', 'leaveOpening', 'leaveCreditAsk', 'leaveLedger', 'attImport', 'attImports', 'attImportRows', 'myLeavePaperUrl', 'myLeaveFiles', 'myLeaveFileUrl', 'myLeaveFileAdd', 'myLeaveFileLink', 'myLeaveFileRemove', 'leaveFiles', 'leaveFileUrl',
+    'leaveFileAdd', 'leaveFileLink', 'leaveFileRemove', 'langSet', 'bankList', 'bankDecide', 'holdList', 'holdSave', 'holdRelease', 'repPick', 'repGet', 'repSet', 'repEnd', 'docsBoard', 'docQueue', 'docTake', 'docVerify', 'docNa', 'docEvents',
     'insGet', 'insSave', 'insVerify', 'cpList', 'cpSave', 'cpFileUrl', 'cpVersionSave', 'cpPublish', 'cpDraftDelete', 'cpFileLink', 'cpAccepts', 'myPolicies', 'myPolicyAccept', 'myPolicyFile', 'docRuleGet', 'docRuleSave',
     'docRuleList', 'docOverride', 'docOverrideEnd', 'myPlaces', 'noticeList', 'noticeSettingSave', 'noticeRetry', 'noticeCancel', 'myNotices', 'myNoticeSeen', 'structList', 'structSave',
-    'structVersionSave', 'structApprove', 'payEmpSet', 'statChecks', 'statCheck', 'payRelease', 'payReleaseSet', 'payPaid', 'fnfList', 'fnfMake', 'fnfSave', 'fnfStep', 'payRegister', 'payCompare', 'repCatalog', 'repRun', 'myTeam', 'aiStatus', 'aiReadDoc', 'aiAsk', 'aiChecks', 'helpAsk', 'invMake', 'invList', 'invGet', 'invResend', 'invCancel', 'invDecide',
-    'emailCheckSend', 'empActivate', 'myHr', 'myDocs', 'myDocUploadUrl', 'myDocAdd', 'myDocLink']);
-  assert.match(src, /const s = Object\.assign\(\{\}, ses\.as\(await ses\.need\(req\), x\.as_site\), \{ origin: String\(req\.headers\.origin \|\| ''\) \}\), att = [^\n]+\n[^\n]+\n[^\n]+\n  if \(s\.role === 'self' && SELF\.indexOf\(String\(x\.action\)\) < 0\) throw fail\(403, 'This is for the HR office only\.', 'role'\);\n[^\n]+\n  await DR\.guard\(s, x\.action, ATT\.me\);\n[^\n]+\n  PG\.guard\(s, x\.action, SELF\);\n  try \{ send\(res, 200, Object\.assign\(\{ ok: true \}, await fn\(s, x\)\)\); \}/);
-  for (const a of ['masterSave', 'empTransfer', 'empExit', 'empDelete', 'docRemove']) assert.match(String(ACT[a]), /needAdmin\(s\)/, a);
+    'structVersionSave', 'structApprove', 'payEmpSet', 'statChecks', 'statCheck', 'payRelease', 'payReleaseSet', 'payPaid', 'fnfList', 'fnfMake', 'fnfSave', 'fnfStep', 'payRegister', 'payCompare', 'repCatalog', 'repRun', 'myTeam', 'aiStatus', 'aiReadDoc', 'aiReadUpload', 'aiAsk', 'aiChecks', 'helpAsk', 'invMake', 'invList', 'invGet', 'invResend', 'invCancel', 'invDecide',
+    'emailCheckSend', 'empActivate', 'myHr', 'myDocs', 'myDocUploadUrl', 'myDocAdd', 'myDocEdit', 'myDocLink', 'myTrack', 'trackSend', 'trackLive', 'trackDay', 'trackSettings', 'trackOff', 'trackOn', 'myGate', 'myDocNa', 'myDocDelete', 'apprGet', 'apprPick', 'apprSet', 'proofUrl', 'flowList', 'flowCount', 'flowOpen', 'flowDecide', 'myFlows', 'teamAll', 'transferSetup', 'transferSend', 'transferList', 'transferOpen', 'transferAccept', 'transferReject', 'neSetup', 'neDraft', 'neDocUrl', 'neDocRead', 'neSend', 'neList', 'neOpen', 'neCancel', 'neSignin', 'falconPass', 'falconCard']);
+  assert.match(src, /const s = await DOOR\.prepare\(Object\.assign\(\{\}, ses\.as\(await ses\.need\(req\), x\.as_site\), \{ origin: String\(req\.headers\.origin \|\| ''\) \}\)\), att = [^\n]+\n[^\n]+\n[^\n]+\n[^\n]+\n  PAYG\.guard\(s\);\n  if \(s\.role === 'self' && SELF\.indexOf\(String\(x\.action\)\) < 0\) throw fail\(403, 'This is for the HR office only\.', 'role'\);\n[^\n]+\n  await DR\.guard\(s, x\.action, ATT\.me\);\n[^\n]+\n  PG\.guard\(s, x\.action, SELF\);\n  try \{ send\(res, 200, Object\.assign\(\{ ok: true \}, await fn\(s, x\)\)\); \}/);
+  // (20-11-2026) "Site HR access": each is a thing the HO HR / Super Admin gives; an HR User has none of them until given (lib/powers.js)
+  for (const [a, k] of [['masterSave', 'masters'], ['empTransfer', 'emp_transfer'], ['empExit', 'emp_exit'], ['empDelete', 'emp_delete'], ['docRemove', 'doc_remove']]) { assert.match(String(ACT[a]), new RegExp("await power\\.need\\(s, '" + k + "'\\)"), a); assert.strictEqual(require('../lib/powers').THINGS.find(t => t.key === k).user, false, k); }
   // (12-11-2026) ONE action deletes: empDelete – an employee added by mistake, after the check that nothing hangs on him, with the reason, written in the audit
   const dels = src.match(/db\('DELETE'/g) || [], del = String(ACT.empDelete); assert.strictEqual(dels.length, (del.match(/db\('DELETE'/g) || []).length, 'only empDelete deletes');
-  assert.ok(del.indexOf('needAdmin(s)') < del.indexOf("db('DELETE'") && del.indexOf("'inuse'") < del.indexOf("db('DELETE'") && del.indexOf('Reason: write why he is deleted.') < del.indexOf("db('DELETE'"), 'the role, the reason and the check come before any delete');
+  assert.ok(del.indexOf("power.need(s, 'emp_delete')") > -1 && del.indexOf("power.need(s, 'emp_delete')") < del.indexOf("db('DELETE'") && del.indexOf("'inuse'") < del.indexOf("db('DELETE'") && del.indexOf('Reason: write why he is deleted.') < del.indexOf("db('DELETE'"), 'the role, the reason and the check come before any delete');
   for (const t of ['hr_punches', 'hr_day_entries', 'hr_regularize', 'hr_devices', 'hr_device_tries', 'hr_employee_docs']) { assert.ok(del.indexOf("db('GET', '" + t + "?select=id&' + q)") > -1, t + ' is looked at first'); assert.ok(del.indexOf("'" + t + "'") < 0 || !new RegExp("DELETE[^;]*" + t).test(del), t + ' is never deleted'); }
   assert.match(del, /await audit\(s\.site, s\.email, 'Employee deleted'/);
 });
@@ -244,7 +245,7 @@ test('his own details and papers: Aadhaar with its check digit, masked; PAN; the
   const sql15 = fs.readFileSync(path.join(root, 'sql', 'hr_step15_employee.sql'), 'utf8').replace(/--.*$/gm, '');
   R.DOCS.forEach(d => assert.ok(sql.includes("'" + d.key + "'") || /^(caste|insurance)$/.test(d.key) && sql15.includes("'" + d.key + "'"), d.key + ' in the table\'s check'));
   const src = fs.readFileSync(path.join(root, 'api', 'hr.js'), 'utf8');
-  assert.match(src, /aadhaar: isAdmin\(s\) \? \(p\.aadhaar \|\| ''\) : ''/, 'an HR User never gets the whole Aadhaar');
+  assert.match(src, /aadhaar: power\.has\(s, 'secret'\) \? \(p\.aadhaar \|\| ''\) : ''/, 'an HR User never gets the whole Aadhaar'); assert.strictEqual(require('../lib/powers').THINGS.find(t => t.key === 'secret').user, false, '… unless the HO HR / Super Admin gives "secret" (20-11-2026)');
   assert.match(src, /k === 'aadhaar' \|\| k === 'pan' \? \['…' \+ String\(o\)\.slice\(-4\), '…' \+ String\(c\.row\[k\]\)\.slice\(-4\)\]/, 'the record of changes holds only the last four');
   const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')); assert.match(v.headers[0].headers.find(h => h.key === 'Content-Security-Policy').value, /connect-src 'self' https:\/\/\*\.supabase\.co;/, 'a file is sent straight to the private store');
   const win = {}; new Function('window', 'document', fs.readFileSync(path.join(root, 'public', 'hr.js'), 'utf8'))(win, { getElementById: () => null });
@@ -293,7 +294,7 @@ test('a work place as typed; for whom it is; the moment of a punch sent later', 
 
 test('attendance actions: the office\'s ones are closed to "My HR"; changes are the Admin\'s; a punch is never changed', () => {
   const { ACT, SELF } = require('../api/hr'), src = fs.readFileSync(path.join(root, 'lib', 'act_attend.js'), 'utf8');
-  assert.deepStrictEqual(SELF, ['myAttend', 'selfieUrl', 'punch', 'myMonth', 'regAsk', 'myRegs', 'teamRegs', 'teamRegDecide', 'myLeave', 'leaveAsk', 'leaveChange', 'leaveCancel', 'teamLeaves', 'teamLeaveDecide', 'myHr', 'myDocs', 'myDocUploadUrl', 'myDocAdd', 'myDocLink', 'mySlips', 'myLeavePaperUrl', 'myLeaveFiles', 'myLeaveFileUrl', 'myLeaveFileAdd', 'myLeaveFileLink', 'myLeaveFileRemove', 'myPolicies', 'myPolicyAccept', 'myPolicyFile', 'myPlaces', 'myNotices', 'myNoticeSeen', 'myTeam']);
+  assert.deepStrictEqual(SELF, ['myAttend', 'selfieUrl', 'punch', 'myMonth', 'regAsk', 'myRegs', 'teamRegs', 'teamRegDecide', 'myLeave', 'leaveAsk', 'leaveChange', 'leaveCancel', 'teamLeaves', 'teamLeaveDecide', 'myHr', 'myDocs', 'myDocUploadUrl', 'myDocAdd', 'myDocEdit', 'myDocLink', 'mySlips', 'myLeavePaperUrl', 'myLeaveFiles', 'myLeaveFileUrl', 'myLeaveFileAdd', 'myLeaveFileLink', 'myLeaveFileRemove', 'myPolicies', 'myPolicyAccept', 'myPolicyFile', 'myPlaces', 'myNotices', 'myNoticeSeen', 'myTeam', 'myTrack', 'trackSend', 'myGate', 'myDocNa', 'myDocDelete', 'proofUrl', 'myFlows', 'flowList', 'flowCount', 'flowOpen', 'flowDecide', 'teamAll', 'falconPass', 'falconCard']);
   for (const [a, p] of [['projSave', 'places'], ['placeSave', 'places'], ['placeGuest', 'places'], ['placeBulk', 'places'], ['placeImport', 'places'], ['placeRemove', 'places'], ['placePeople', 'places'], ['placePerson', 'places'], ['placeAccessSet', 'places'], ['devRelease', 'phones'], ['punchReview', 'review'], ['shiftSave', 'shifts'], ['shiftRemove', 'shifts'], ['holidaySave', 'shifts'], ['holidayRemove', 'shifts'], ['rulesSave', 'shifts'], ['regDecide', 'regularize']]) assert.ok(String(ACT[a]).indexOf("await power.need(s, '" + p + "')") > -1, a + ': the power ' + p);
   assert.match(String(ACT.daySet), /await power\.need\(s, has \? 'correct' : 'manual'\)/); assert.match(String(ACT.powerSet), /s\.role !== 'super'/);
   for (const a of ['placeList', 'placeMap', 'devList', 'punchDay', 'punchSelfie', 'attSetup', 'muster', 'empAround', 'dayGet', 'daySet', 'regList', 'attDash']) assert.match(String(ACT[a]), /needOffice\(s\)/, a);
@@ -330,7 +331,7 @@ test('the attendance pages: the script runs; three pages; a person\'s text only 
   assert.strictEqual(win.HRATT._last({ last: null }, { today: '2026-11-13', places: [] }), '–');
   assert.match(src, /e\.code === 'scope' && !body\.convert/, 'a place for everybody is changed only after the Admin said yes');
   const html = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8'); for (const id of src.match(/\$\('([a-z_0-9]+)'\)/g).map(x => x.slice(3, -2))) assert.ok(html.indexOf('id="' + id + '"') > -1, 'the page has #' + id);
-  const M = require('../api/menu'); assert.deepStrictEqual(M.PAGES.map(p => p.key), ['dashboard', 'employees', 'attendance', 'places', 'muster', 'requests', 'phones', 'rulebook', 'leave', 'month', 'payroll', 'lists', 'departments', 'designations']);      // (18-11-2026) "Shifts & rules" is a part of the Rule Book
+  const M = require('../api/menu'); assert.deepStrictEqual(M.PAGES.map(p => p.key), ['dashboard', 'employees', 'attendance', 'places', 'muster', 'requests', 'phones', 'rulebook', 'leave', 'month', 'tracking', 'payroll', 'lists', 'departments', 'designations']);      // (18-11-2026) "Shifts & rules" is a part of the Rule Book
   assert.deepStrictEqual([M.mayOpen('all', 'user'), M.mayOpen('admin', 'user'), M.mayOpen('all', 'self'), M.mayOpen('admin', 'super')], [true, false, false, true]);
   const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).headers[0].headers.find(h => h.key === 'Content-Security-Policy').value;
   assert.match(v, /img-src 'self' data: https:\/\/tile\.openstreetmap\.org https:\/\/\*\.supabase\.co https:\/\/i\.ibb\.co;/);      // (13-11-2026) the company's logo, the same picture as the ERP's assert.match(v, /script-src 'self' 'unsafe-inline';/);
@@ -370,7 +371,7 @@ test('SQL step 5: only adds; row level security; a rule version and a day\'s ent
   assert.ok(!/\b(drop |truncate|delete from|alter table public\.hr_(?!shifts|shift_people|holidays|att_rules|regularize|day_entries|admin_powers))/i.test(sql), 'nothing of the steps before is touched');
   assert.match(sql, /grant select, insert on public\.hr_att_rules, public\.hr_day_entries to service_role;/); assert.match(sql, /create unique index if not exists hr_regularize_one_waiting on public\.hr_regularize \(employee_id, day\) where status = 'pending'/);
   assert.match(sql, /foreach t in array array\['hr_shifts', 'hr_shift_people', 'hr_holidays', 'hr_att_rules', 'hr_regularize', 'hr_day_entries', 'hr_admin_powers'\] loop\s+execute format\('alter table public\.%I enable row level security', t\);\s+execute format\('revoke all on public\.%I from public, anon, authenticated', t\);/);
-  const P = require('../lib/powers'); assert.deepStrictEqual(P.KEYS, ['places', 'phones', 'review', 'shifts', 'manual', 'correct', 'regularize', 'month', 'salary', 'signin']); assert.ok(P.POWERS.find(p => p.key === 'signin').off, '(13-11-2026) a sign-in for everybody at once: off until the Super Admin gives it');
+  const P = require('../lib/powers'); assert.deepStrictEqual(P.POWERS.map(p => p.key), ['places', 'phones', 'review', 'shifts', 'manual', 'correct', 'regularize', 'month', 'salary', 'signin']); assert.ok(P.POWERS.every(p => P.KEYS.indexOf(p.key) > -1), '(20-11-2026) the ten of before are things of "Site HR access"'); assert.ok(P.POWERS.find(p => p.key === 'signin').off, '(13-11-2026) a sign-in for everybody at once: off until the Super Admin gives it');
   const src = fs.readFileSync(path.join(root, 'public', 'mus.js'), 'utf8'), win = {}; new Function('window', 'document', src)(win, { getElementById: () => null });
   assert.deepStrictEqual(win.HRMUS.pages.map(p => p[0]), ['muster', 'requests', 'rules', 'rface', 'rpowers']);      // (18-11-2026) the last three: parts of the Rule Book assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\b(alert|confirm|prompt)\(/.test(src), 'only textContent, no browser dialog');
   assert.deepStrictEqual(Object.keys(win.HRMUS._code), ['P', 'HD', 'A', 'WO', 'H', 'WOP', 'HP', 'IN', 'MIS', 'L']);
@@ -382,7 +383,7 @@ test('the site is chosen in HR among the Portal\'s sites of the person; the form
   assert.match(html, /function sitePick\(me\) \{[\s\S]+?sel\.hidden = list\.length < 2;[\s\S]+?ticketFor\(code, false\)[\s\S]+?api\('api\/sso', \{ ticket: x\.j\.ticket \}\)[\s\S]+?location\.reload\(\);/, 'another site = a new ticket of the Portal, then the page again');
   assert.ok(!/api\/(site|sites)\b/.test(html + js), 'HR makes no site – it only chooses');
   assert.match(js, /site: \$\('f_site'\)\.value,/); assert.match(js, /fs\.disabled = !!e\.id && !isAdmin\(\);/); assert.match(js, /api\('empPage', \{ id: id \}\)/); assert.match(js, /aroundDraw\(id, r\.around\)/);      // (13-11-2026) his attendance comes with the one reading of his page
-  assert.match(api, /if \(sitesOf\(s\)\.indexOf\(site\) < 0\) throw fail\(403, 'Site: choose a site where you have HR\.', 'site'\);\n    if \(was && site !== was\.site\) needAdmin\(s\);/);
+  assert.match(api, /if \(sitesOf\(s\)\.indexOf\(site\) < 0\) throw fail\(403, 'Site: choose a site where you have HR\.', 'site'\);\n    if \(was && site !== was\.site\) await power\.need\(s, 'emp_transfer'\);/);
 });
 
 test('the attendance dashboard: the HR office only; it only reads; the page puts every text in as text; the muster\'s day opens in a panel', () => {
@@ -414,7 +415,7 @@ test('the full profile (step 6): the checks of every kind of detail; nothing fix
   assert.deepStrictEqual(P.clean(P.ROWS.family.fields, { relation: '' }, {}, {}).errors, ['Name: needed.']);
   const e = { dob: '1990-01-01', mobile: '9', email: '', gender: '', joined_on: '', department_id: null, designation_id: null }, c = P.complete(e, { data: { prefix: A }, secret: { uan: '1' } }, { family: [{}], education: [], experience: [], skill: [] }, ['emp.email', 'secret.uan', 'rows.education']);
   assert.deepStrictEqual([c.filled, c.of, c.missing], [5, P.ITEMS.length, ['E-mail', 'Education (at least one)']]); assert.strictEqual(P.mask('000123456789'), 'XXXX6789');
-  for (const a of ['profGet', 'profSave', 'profRowSave', 'profRowRemove', 'listAll']) assert.match(String(ACT[a]), /needOffice\(s\)/, a); for (const a of ['listSave', 'profRequiredSave']) assert.match(String(ACT[a]), /needAdmin\(s\)/, a);
+  for (const a of ['profGet', 'profSave', 'profRowSave', 'profRowRemove', 'listAll']) assert.match(String(ACT[a]), /needOffice\(s\)/, a); for (const a of ['listSave', 'profRequiredSave']) assert.match(String(ACT[a]), /await power\.need\(s, 'lists'\)/, a);      // (20-11-2026) "Site HR access"
   for (const a of Object.keys(P.ACT)) assert.ok(SELF.indexOf(a) < 0, a + ' is not for "My HR"');
   const act = fs.readFileSync(path.join(root, 'lib', 'act_profile.js'), 'utf8'); assert.ok(!/db\('DELETE'/.test(act), 'nothing of the profile is deleted'); assert.match(act, /diff\[k\] = col === 'secret' \? 'changed'/, 'the audit never holds a number');
   const q = fs.readFileSync(path.join(root, 'sql', 'hr_step6_profile.sql'), 'utf8').split('\n').filter(l => !/^\s*--/.test(l)).join('\n');
@@ -444,7 +445,9 @@ test('leave (step 7): the balance is walked day by day – monthly leaves, carry
   assert.strictEqual(L.walk(two, { policies: [], first: '2026-11-01' }).balance, 0);
   assert.deepStrictEqual(L.policy({ per_month: '4', carry: false }).row, { per_month: 4, carry: false, auto_absent: true, levels: 2 }); assert.deepStrictEqual(L.policy({ per_month: 'x', levels: 3 }).errors, ['Leaves a month: 0 to 31 (halves allowed).', 'Who approves: 1 or 2 levels.']);
   for (const a of ['leaveList', 'leaveBalances', 'leavePolicy']) assert.match(String(ACT[a]), /needOffice\(s\)/, a);
-  for (const [a, p] of [['leaveDecide', 'regularize'], ['leaveAdjust', 'regularize'], ['leavePolicySave', 'shifts']]) assert.ok(String(ACT[a]).indexOf("await power.need(s, '" + p + "')") > -1, a);
+  // (20-11-2026) leave's own things in "Site HR access" – until set by themselves they follow "Decide requests (regularization)" as before
+  for (const [a, p] of [['leaveDecide', 'leave_decide'], ['leaveAdjust', 'leave_adjust'], ['leavePolicySave', 'shifts']]) assert.ok(String(ACT[a]).indexOf("await power.need(s, '" + p + "')") > -1, a);
+  for (const k of ['leave_decide', 'leave_edit', 'leave_adjust']) assert.strictEqual(require('../lib/powers').THINGS.find(t => t.key === k).from, 'regularize', k);
   for (const a of ['myLeave', 'leaveAsk', 'leaveCancel', 'teamLeaves', 'teamLeaveDecide']) { assert.ok(SELF.indexOf(a) > -1, a); assert.match(String(ACT[a]), /await me\(s\)/, a + ': only for the employee the sign-in is'); }
   const act = fs.readFileSync(path.join(root, 'lib', 'act_leave.js'), 'utf8'); assert.ok(!/db\('DELETE'/.test(act)); assert.ok(!/db\('PATCH', 'hr_leave_(policy|adjust)/.test(act), 'a policy and an adjustment are only added');
   const q = fs.readFileSync(path.join(root, 'sql', 'hr_step7_leave.sql'), 'utf8').split('\n').filter(l => !/^\s*--/.test(l)).join('\n');
@@ -468,7 +471,8 @@ test('an employee\'s sign-in is asked of the Portal from the page; HR\'s server 
   const html = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8'), js = fs.readFileSync(path.join(root, 'public', 'hr.js'), 'utf8');
   for (const id of ['d_login', 'dlg_login', 'lg_title', 'lg_email', 'lg_mobile', 'lg_done', 'lg_pw', 'lg_err', 'lg_go', 'b_signin', 'dlg_signin', 'sg_go', 'sg_res']) assert.ok(html.indexOf('id="' + id + '"') > -1, '#' + id);
   assert.match(html, /window\.HRPORTAL = function \(path, body\) \{[\s\S]+?fetch\(PORTAL \+ '\/' \+ path, \{ method: 'POST', credentials: 'same-origin', headers: \{ 'Content-Type': 'application\/json', 'X-RCL': '1' \}/);
-  assert.match(js, /\$\('d_login'\)\.hidden = left \|\| !isAdmin\(\);/); assert.match(js, /window\.HRPORTAL\('api\/hrlogin', \{ site: e\.site, email: e\.email \|\| '', mobile: e\.mobile \|\| '', name: e\.name, known: e\.portal_email \|\| '' \}\)/, '(13-11-2026) his e-mail, his mobile number, or both');
+  assert.match(js, /\$\('d_login'\)\.hidden = left \|\| !isAdmin\(\);/); assert.match(js, /window\.HRPORTAL\('api\/hrlogin', Object\.assign\(\{ site: e\.site, email: e\.email \|\| '', mobile: e\.mobile \|\| '', name: e\.name, known: e\.portal_email \|\| '' \}, S\.lgOther \? \{ other: true \} : \{\}\)\)/, '(13-11-2026) his e-mail, his mobile number, or both; (21-11-2026) "another person" – the Super Admin\'s second press');
+  assert.match(js, /if \(x\.code === 'maybe' && S\.me && S\.me\.user\.role === 'super' && !S\.lgOther\) \{ S\.lgOther = true;/, '(21-11-2026) one person, one user: only the Super Admin is offered "He is another person"');
   assert.match(js, /\$\('b_signin'\)\.hidden = !S\.init\.signin;/, 'everybody at once: only who the server says'); assert.match(js, /window\.HRPORTAL\('api\/hrlogin', \{ site: site, people: part\.map\(/);
   assert.match(js, /if \(b\.dataset\.close === 'dlg_login'\) \{ \$\('lg_pw'\)\.textContent = ''; \$\('lg_done'\)\.hidden = true; \}/, 'the one-time password leaves the page with its box');
   assert.ok(!/localStorage|sessionStorage/.test(js.slice(js.indexOf('function loginGive'), js.indexOf('// ---------- add / change'))), 'kept nowhere');
@@ -546,7 +550,7 @@ test('(step 9) the face: the percentage from the model\'s distance, the site\'s 
   assert.ok(att.indexOf('if (st.face) {') < att.indexOf("await db('POST', 'hr_punches'"), 'checked before anything is saved');
   assert.deepStrictEqual(FA.SELF, ['faceState', 'faceConsentText', 'faceEnrolUrls', 'faceEnrol', 'faceCheck']); assert.ok(!/db\(/.test(String(FA.ACT.faceConsentText)), 'the consent words: nothing is read or kept');
   for (const k of FA.SELF.filter(k => k !== 'faceConsentText')) { assert.match(String(FA.ACT[k]), /const emp = await me\(s\)/, k); assert.ok(!/x\.id\b/.test(String(FA.ACT[k])), k + ': no employee id from the phone'); }
-  assert.match(String(FA.ACT.faceInfo), /needOffice\(s\)/); assert.match(String(FA.ACT.faceReset), /if \(!isAdmin\(s\)\) throw fail\(403/);
+  assert.match(String(FA.ACT.faceInfo), /needOffice\(s\)/); assert.match(String(FA.ACT.faceReset), /await require\('\.\.\/lib\/powers'\)\.need\(s, 'face_reset', 'Only the HR Admin or the Super Admin resets a registered face\.'\)/);
   assert.ok(!/'DELETE'/.test(face), 'a face is reset, never deleted'); assert.match(face, /if \(s\.role === 'self' && SELF\.indexOf\(String\(x\.action\)\) < 0\) throw fail\(403/);
   const v = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')); assert.ok(v.functions['api/face.js'].includeFiles.indexOf('face-api/model') > -1, 'the model goes with the endpoint');
   const sql = fs.readFileSync(path.join(root, 'sql', 'hr_step9_faces.sql'), 'utf8'); assert.ok(!/drop table|delete from|truncate/i.test(sql.replace(/^--.*$/gm, '')), 'the step deletes nothing'); assert.match(sql, /grant select, insert on public\.hr_face_tries to service_role;/);
@@ -675,13 +679,18 @@ test('the new look (13-11-2026): the menu on the left with every page as before,
   assert.match(html, /<script src="find\.js"><\/script>/); for (const id of src.match(/\$\('([a-z_0-9]+)'\)/g).map(x => x.slice(3, -2))) assert.ok(html.indexOf('id="' + id + '"') > -1, 'the page has #' + id);
   // every page of before has its group; the pages a person may not open are not in the menu – nor in the search (the same list)
   const G = new Function('return ' + /var GROUP = (\{[^}]+\})/.exec(js)[1])();
-  assert.deepStrictEqual(Object.keys(G).sort(), ['ai', 'approvals', 'attendance', 'cpolicies', 'departments', 'employees', 'joining', 'leave', 'lists', 'month', 'muster', 'notices', 'papers', 'payroll', 'phones', 'places', 'reports', 'requests', 'rulebook', 'rules']);      // (Phase 6) the reports      // (step 15) joining, papers to verify, company policies      // (step 13) the Rule Book
+  assert.deepStrictEqual(Object.keys(G).sort(), ['ai', 'approvals', 'attendance', 'cpolicies', 'departments', 'empdocs', 'employees', 'joining', 'leave', 'lists', 'month', 'muster', 'newemp', 'notices', 'outside', 'papers', 'payroll', 'phones', 'places', 'reports', 'requests', 'rulebook', 'rules', 'team', 'tracking', 'transfers']);      // (20-11-2026) location tracking      // (Phase 6) the reports      // (step 15) joining, papers to verify, company policies      // (step 13) the Rule Book
   assert.match(js, /\.filter\(function \(p\) \{ return p\[2\] && pageOk\(p\[0\]\); \}\);/);      // (19-11-2026) and an HR User's pages assert.match(js, /pages: function \(\) \{ return S\.init \? pages\(\) : \[\]; \}/);
   // Ctrl K: the words typed must all be there; what starts with them comes first; an employee is asked from the server's own list
   const win = {}; new Function('window', 'document', 'navigator', src)(win, { getElementById: () => null, readyState: 'complete' }, {});
   const m = win.HRFIND._match; assert.deepStrictEqual([m('Payroll Leave & pay', 'pay'), m('Month verification', 'ver mon'), m('Muster', 'pay'), m('Add employee new person join', 'new')], [2, 1, 0, 1]);
   assert.strictEqual(win.HRFIND._norm('  Shifts   &  RULES '), 'shifts & rules');
-  assert.match(src, /action: 'empList', q: q, status: '', category: ''/); assert.match(src, /if \(n !== F\.seq\) return;/); assert.match(src, /var b = \$\(a\[2\]\); return b && !b\.hidden/);
+  assert.match(src, /ask\('empList', \{ q: q, status: '', category: '' \}\)/); assert.match(src, /if \(n !== F\.seq\) return;/);
+  // (21-11-2026) a stronger search: a page by what people call it, a small spelling mistake forgiven, more of HR's own data, never an empty list
+  { const n1 = win.HRFIND._near1, lo = win.HRFIND._loose; assert.deepStrictEqual([n1('payroll', 'payrol'), n1('muster', 'mustar'), n1('leave', 'leeve'), n1('pay', 'pat'), n1('muster', 'master plan')], [true, true, true, false, false]);
+    assert.deepStrictEqual([lo('Month verification', 'verifcation'), lo('Work places', 'plce'), lo('Muster', 'payroll')], [1, 1, 0]); assert.strictEqual(m('Attendance', 'atendance'), 0.5, 'a spelling mistake: found, after the exact ones');
+    assert.match(src, /payroll: 'payroll salary pagar/); assert.match(src, /Promise\.all\(\[get\('placeList'\), get\('rbList'\), get\('cpList'\), get\('attSetup'\)\]\)/); assert.match(src, /if \(q && !items\.length && !F\.wait\) items = F\.near\.concat\(closest\(q\)\);/);
+    assert.match(src, /return \(hit\.length \? hit : pg\)\.slice\(0, 8\)/, 'nothing close: every page – never an empty list'); } assert.match(src, /var b = \$\(a\[2\]\); return b && !b\.hidden/);
   for (const s of [src, dash]) assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\b(alert|confirm|prompt)\(/.test(s), 'only textContent, no browser dialog');
   { const rp = fs.readFileSync(path.join(root, 'public', 'reports.js'), 'utf8'); assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\b(alert|confirm|prompt)\(/.test(rp), '(Phase 6) the reports: only text');
     assert.deepStrictEqual([...new Set([...rp.matchAll(/api\('([a-zA-Z]+)'/g)].map(x => x[1]))].sort(), ['repCatalog', 'repRun'], 'the reports only read'); }
@@ -701,7 +710,7 @@ test('the new look, the rest (13-11-2026): the counts of the pages are counted f
   assert.match(js, /if \(!isAdmin\(\) \|\| !window\.HRPORTAL\) return;/); assert.match(js, /window\.HRPORTAL\('api\/hrlogin', \{ site: S\.init\.site, check: ask\.map\(function \(e\) \{ return \{ email: e\.email \|\| '', mobile: e\.mobile \|\| '', known: e\.portal_email \|\| '' \}; \}\) \}\)/);
   assert.match(js, /r\.signins\.length !== ask\.length\) return;/);
   // the HR Admin's powers: the same checkbox and the same action, shown as a switch
-  assert.match(mus, /el\('label', 'ck sw'\), cb = inp\('checkbox'\); cb\.setAttribute\('role', 'switch'\);[^\n]*api\('powerSet', \{ power: p\.key, allowed: cb\.checked \}\)/);
+  assert.match(mus, /el\('label', 'ck sw acc-sw'\), cb = inp\('checkbox'\); cb\.setAttribute\('role', 'switch'\);[\s\S]*api\('powerSet', \{ power: th\.key, role: role, allowed: cb\.checked \}\)/);
   // Work places: one map of the places of the list; a place on the map opens the same form as its row
   assert.match(att, /split\.appendChild\(t\.box\); split\.appendChild\(mb\); root\.appendChild\(split\); allMap\(mb, rows\);/); assert.match(att, /l\.on\('click', function \(\) \{ place\(o\); \}\)/);
   for (const s of [att, lv, roll, js]) assert.ok(!/innerHTML|insertAdjacentHTML|document\.write/.test(s));
@@ -736,11 +745,11 @@ test('13-11-2026: the two masters on one page with delete and the usual list; an
   const M = require('../lib/act_masters'), P = require('../lib/act_profile'), { ACT } = require('../api/hr');
   // masters: delete only what nobody has (employees AND their history are asked), written down; the list only adds
   const del = String(ACT.masterDelete), seed = String(ACT.masterSeed);
-  assert.match(del, /H\.needAdmin\(s\)/); assert.match(del, /'hr_employees\?select=id&' \+ COL\[x\.kind\][\s\S]*'hr_employment\?select=id&' \+ COL\[x\.kind\][\s\S]*if \(n \|\| h\) throw fail\(409,[\s\S]*await db\('DELETE', t \+ '\?id=eq\.' \+ id[\s\S]*await audit\(/);
-  assert.match(seed, /H\.needAdmin\(s\)/); assert.ok(!/db\('(PATCH|DELETE|PUT)'/.test(seed), 'the list only adds'); assert.strictEqual((lib.match(/db\('DELETE'/g) || []).length, 1);
+  assert.match(del, /await require\('\.\/powers'\)\.need\(s, 'masters'\)/); assert.match(del, /'hr_employees\?select=id&' \+ COL\[x\.kind\][\s\S]*'hr_employment\?select=id&' \+ COL\[x\.kind\][\s\S]*if \(n \|\| h\) throw fail\(409,[\s\S]*await db\('DELETE', t \+ '\?id=eq\.' \+ id[\s\S]*await audit\(/);
+  assert.match(seed, /await require\('\.\/powers'\)\.need\(s, 'masters'\)/); assert.ok(!/db\('(PATCH|DELETE|PUT)'/.test(seed), 'the list only adds'); assert.strictEqual((lib.match(/db\('DELETE'/g) || []).length, 1);
   assert.ok(M.there(['account', 'highway'], 'Accounts') && M.there(['hr'], 'HR') && !M.there(['hr'], 'Highway') && !M.there(['account'], 'Administration'));
   assert.ok(M.DEPARTMENTS.length >= 15 && Object.keys(M.DESIGNATIONS).join() === 'staff,operator,driver,labour'); const all = [].concat(...Object.values(M.DESIGNATIONS)); assert.strictEqual(new Set(all.map(M.low)).size, all.length, 'no designation twice');
-  assert.match(js, /\[\['departments', 'Departments & designations', isAdmin\(\)\]\]/); assert.match(js, /if \(page === 'designations'\) page = 'departments';/); assert.match(html, /<section id="p_mast" hidden><div id="m_two"><\/div><\/section>/);
+  assert.match(js, /\[\['departments', 'Departments & designations', can\('masters'\)\]\]/); assert.match(js, /if \(page === 'designations'\) page = 'departments';/); assert.match(html, /<section id="p_mast" hidden><div id="m_two"><\/div><\/section>/);
   assert.match(js, /if \(M\.del !== key\) \{ M\.del = key;/, 'Delete is pressed twice');
   // an employee's page: one reading; a part the person may not see comes back empty; nothing is written
   const pg = String(ACT.empPage); assert.match(pg, /const emp = await H\.ACT\.empGet\(s, \{ id: x\.id \}\);/); assert.match(pg, /Promise\.all\(\[part\('empAround'\), part\('privGet'\), part\('profGet'\)\]\)/); assert.ok(!/db\(/.test(pg));
@@ -945,7 +954,7 @@ test('"All sites": the same sign-in acts on another site only when the Portal wr
   assert.strictEqual(ses.as(sup, 'HO').role, 'super'); assert.throws(() => ses.as(sup, 'B18'), e => e.status === 403, 'the Super Admin\'s sites all say "super" – anything else is not his ticket');
   // the ticket: the role of each site is kept only when it is a proper one
   const src = fs.readFileSync(path.join(root, 'lib', 'portal.js'), 'utf8'); assert.match(src, /c\.super === true \? \{ role: 'super' \} : \['admin', 'user'\]\.indexOf\(s\.role\) > -1 \? \{ role: s\.role \} : \{\}/);
-  assert.match(fs.readFileSync(path.join(root, 'api', 'hr.js'), 'utf8'), /const s = Object\.assign\(\{\}, ses\.as\(await ses\.need\(req\), x\.as_site\), \{ origin: /, 'every action goes through it');
+  assert.match(fs.readFileSync(path.join(root, 'api', 'hr.js'), 'utf8'), /const s = await DOOR\.prepare\(Object\.assign\(\{\}, ses\.as\(await ses\.need\(req\), x\.as_site\), \{ origin: /, 'every action goes through it');
 });
 
 test('(Mechanical update-263) the drivers and operators of a site for Mechanical\'s Driver Master: only with the backup secret; only that site, only Driver / Operator; only id, code, name, mobile, category, status, left – nothing written', async () => {
@@ -973,6 +982,40 @@ test('(Mechanical update-263) the drivers and operators of a site for Mechanical
     assert.match(asked[0][0], /\/rest\/v1\/hr_employees\?site=eq\.S1&category=in\.\(driver,operator\)&select=id,code,name,mobile,category,status,left_on&order=name\.asc&limit=2000$/);
   } finally { global.fetch = f0; Object.keys(env).forEach(k => { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }); }
   assert.strictEqual(E.COLS, 'id,code,name,mobile,category,status,left_on', 'no birth date, e-mail, KYC, bank or pay');
+});
+
+test('(23-11-2026) every employee of every site for FALCON: only with FALCON_HR_SECRET; only id, code, name, designation, category, site, mobile, status, left – nothing written; demo sites left out; paged', async () => {
+  const E = require('../api/falcon-employees.js');
+  const env = { FALCON_HR_SECRET: process.env.FALCON_HR_SECRET, HR_DEMO_SITES: process.env.HR_DEMO_SITES, VERCEL_ENV: process.env.VERCEL_ENV }, f0 = global.fetch;
+  const asked = [];
+  global.fetch = async (url, opt) => { asked.push([String(url), (opt && opt.method) || 'GET']);
+    return new Response(JSON.stringify([{ id: 'e1', code: 'RCL-0007', name: 'Ganesh Shinde', category: 'driver', site: 'vtr', mobile: '9800000044', status: 'active', left_on: null, designation: { name: 'Driver' } },
+      { id: 'e2', code: 'RCL-0009', name: 'Kiran Jadhav', category: 'staff', site: 'B18', mobile: '', status: 'left', left_on: '2026-10-31', designation: null }]), { status: 200 }); };
+  const call = async (body, auth, method) => { let status = 0, out = null;
+    const res = { setHeader() {}, end(t) { out = JSON.parse(t); }, set statusCode(v) { status = v; } };
+    await E({ method: method || 'POST', headers: { authorization: auth === undefined ? 'Bearer ' + 'f'.repeat(30) : auth }, body: body }, res); return { status: status, j: out }; };
+  try {
+    process.env.VERCEL_ENV = 'production'; delete process.env.FALCON_HR_SECRET; delete process.env.HR_DEMO_SITES;
+    assert.strictEqual((await call({})).status, 503, 'not set up: nothing is given');
+    process.env.FALCON_HR_SECRET = 'f'.repeat(30);
+    assert.strictEqual((await call({}, 'Bearer wrong')).status, 401); assert.strictEqual((await call({}, '')).status, 401);
+    assert.strictEqual((await call({}, 'Bearer ' + 'k'.repeat(30))).status, 401, 'the backup secret does not open it');
+    assert.strictEqual((await call({}, undefined, 'GET')).status, 405);
+    assert.strictEqual(asked.length, 0, 'nothing asked of the database without the secret');
+    const r = await call({ offset: 0, limit: 2 });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.j));
+    assert.deepStrictEqual(r.j, { employees: [
+      { id: 'e1', code: 'RCL-0007', name: 'Ganesh Shinde', designation: 'Driver', category: 'driver', site: 'VTR', mobile: '9800000044', status: 'active', left: '' },
+      { id: 'e2', code: 'RCL-0009', name: 'Kiran Jadhav', designation: '', category: 'staff', site: 'B18', mobile: '', status: 'left', left: '2026-10-31' }], next: 2 });
+    assert.deepStrictEqual(asked.map(a => a[1]), ['GET'], 'it only reads');
+    assert.match(asked[0][0], /\/rest\/v1\/hr_employees\?select=id,code,name,category,site,mobile,status,left_on,designation:hr_designations\(name\)&order=code\.asc&offset=0&limit=2$/, 'every site');
+    assert.strictEqual((await call({ offset: 2, limit: 5000 })).j.next, null, 'the last page');
+    assert.match(asked[1][0], /&offset=2&limit=1000$/, 'at most 1000 a page');
+    process.env.HR_DEMO_SITES = 'DEMO';
+    await call({});
+    assert.match(asked[2][0], /&site=not\.in\.\(DEMO\)&order=/, 'a demo site\'s made-up people are left out');
+  } finally { global.fetch = f0; Object.keys(env).forEach(k => { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }); }
+  assert.ok(!/dob|email|bank|kyc|salary|pay|photo|face/i.test(E.COLS), 'no birth date, e-mail, KYC, bank, pay, photo or face');
 });
 
 test('the backup export (Mechanical update-243): only with the secret; every site and every table (HR\'s own Sheet); never the sign-ins or tickets; the face numbers hidden; "since" only for the lists that only grow', async () => {
@@ -1012,7 +1055,7 @@ test('the backup export (Mechanical update-243): only with the secret; every sit
   // EVERY table of HR's database steps is in the list – except the sign-ins and the used tickets
   const made = new Set(); fs.readdirSync(path.join(root, 'sql')).filter(f => /^hr_step\d+_.*\.sql$/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(root, 'sql', f), 'utf8'), re = /create table if not exists public\.(hr_[a-z_]+)/g; let m; while ((m = re.exec(s))) made.add(m[1]); });
   assert.ok(made.size > 40, 'the steps were read: ' + made.size);
-  assert.deepStrictEqual([...made].filter(t => !T[t]).sort(), ['hr_sessions', 'hr_tickets'], 'a new table must be put in api/backup-export.js');
+  assert.deepStrictEqual([...made].filter(t => !T[t]).sort(), ['hr_sessions', 'hr_tickets', 'hr_track_points'], 'a new table must be put in api/backup-export.js (20-11-2026: the tracking places never – his word)');
   assert.deepStrictEqual(Object.keys(T).filter(t => !made.has(t)), [], 'no table that does not exist');
   assert.deepStrictEqual(Object.keys(T).filter(t => T[t].since).sort(), ['hr_ai_runs', 'hr_audit', 'hr_cpolicy_accepts', 'hr_day_entries', 'hr_device_tries', 'hr_doc_events', 'hr_face_consents', 'hr_face_tries', 'hr_job_runs', 'hr_leave_adjust', 'hr_leave_credits', 'hr_notify_events', 'hr_pay_checks', 'hr_pay_payments', 'hr_pay_release', 'hr_punch_reviews', 'hr_punches']);
   assert.deepStrictEqual(Object.keys(T).filter(t => T[t].hide || T[t].cols), ['hr_faces', 'hr_invites', 'hr_email_checks']); assert.deepStrictEqual(T.hr_faces.hide, ['descriptors']);
@@ -1115,7 +1158,7 @@ test('(step 14, 18-11-2026 – Phase 1) security: SQL step 14 only adds (and tak
   await OWN.notOwn({ role: 'super', email: 'x@y.test' }, 'any-id', 'x');      // the Super Admin: never asked
   // PAN masked for an HR User; the sheet gives him none
   assert.strictEqual(require('../lib/rules').panMask('ABCDE1234F'), 'XXXXXX234F');
-  assert.match(src('api/hr.js'), /pan: isAdmin\(s\) \? \(p\.pan \|\| ''\) : '', pan_mask: R\.panMask\(p\.pan\)/); assert.match(src('lib/act_sheet.js'), /col\.key === 'aadhaar' \|\| col\.key === 'pan' \|\|/);
+  assert.match(src('api/hr.js'), /pan: power\.has\(s, 'secret'\) \? \(p\.pan \|\| ''\) : '', pan_mask: R\.panMask\(p\.pan\)/); assert.match(src('lib/act_sheet.js'), /col\.key === 'aadhaar' \|\| col\.key === 'pan' \|\|/);
   // the database's own words go to the log only
   assert.match(src('lib/db.js'), /const er = fail\(500, 'The HR database could not do this – please try again\. If it stays, tell the Super Admin\.', 'db'\); er\.detail = last; throw er;/); assert.ok(!/'Database: ' \+ last/.test(src('lib/db.js')));
   // the e-mail: not set up = said so, nothing pretends; no e-mail in his record = said so
@@ -1272,7 +1315,7 @@ test('(19-11-2026, asked: "site hr admin nasel ok to user asel ani tyala pages w
   const places = a => [self.indexOf(a) > -1, PG.ANY.indexOf(a) > -1, PG.OWN.indexOf(a) > -1, !!PG.WHERE[a]].filter(Boolean).length;
   assert.deepStrictEqual(all.filter(a => places(a) !== 1), [], 'each action: his own, every page\'s, never an HR User\'s, or one page\'s');
   assert.deepStrictEqual(Object.keys(PG.WHERE).concat(PG.ANY, PG.OWN).filter(a => all.indexOf(a) < 0), [], 'no name of an action that is not there');
-  assert.deepStrictEqual(PG.PAGES.map(p => p.key), ['dashboard', 'employees', 'joining', 'papers', 'attendance', 'leave', 'muster', 'requests', 'approvals', 'reports', 'rulebook', 'notices', 'ai', 'places', 'phones', 'month']);
+  assert.deepStrictEqual(PG.PAGES.map(p => p.key), ['dashboard', 'employees', 'joining', 'papers', 'attendance', 'leave', 'muster', 'requests', 'approvals', 'reports', 'rulebook', 'notices', 'ai', 'places', 'phones', 'month', 'tracking']);
   // ---- the ticket: an HR User's pages (only known pages, only Edit / View / None; a View-only page never Edit); not for an Admin / Super Admin / My HR
   const pg = { employees: 'View', leave: 'None', reports: 'Edit', nonsense: 'Edit', muster: 'Delete' };
   const site2 = { code: 'S2', name: 'Site Two', role: 'user', pages: { muster: 'None' } }, site3 = { code: 'S3', name: 'Site Three', role: 'admin', pages: { muster: 'None' } };
@@ -1297,7 +1340,7 @@ test('(19-11-2026, asked: "site hr admin nasel ok to user asel ani tyala pages w
   for (const role of ['admin', 'super', 'self']) for (const a of ['leaveList', 'empSave']) assert.doesNotThrow(() => PG.guard(S(role, u.pages), a, self), role + ' ' + a);
   assert.doesNotThrow(() => PG.guard(S('user', null), 'leaveDecide', self), 'no pages given: as before');
   assert.strictEqual(PG.levelOf(user, 'cpolicies'), 'Edit'); assert.strictEqual(PG.levelOf(S('user', { rulebook: 'None' }), 'rface'), 'None', 'a part of the Rule Book goes with it');
-  assert.deepStrictEqual(PG.mine(user), { dashboard: 'Edit', employees: 'View', joining: 'Edit', papers: 'Edit', attendance: 'Edit', leave: 'None', muster: 'Edit', requests: 'Edit', approvals: 'Edit', reports: 'View', rulebook: 'Edit', notices: 'Edit', ai: 'Edit', places: 'Edit', phones: 'Edit', month: 'Edit' });
+  assert.deepStrictEqual(PG.mine(user), { dashboard: 'Edit', employees: 'View', joining: 'Edit', papers: 'Edit', attendance: 'Edit', leave: 'None', muster: 'Edit', requests: 'Edit', approvals: 'Edit', reports: 'View', rulebook: 'Edit', notices: 'Edit', ai: 'Edit', places: 'Edit', phones: 'Edit', month: 'Edit', tracking: 'Edit' });
   assert.strictEqual(PG.mine(S('admin', u.pages)), null);
   // ---- "All sites": the other site's own pages go with its role; the menu
   const ses = require('../lib/session');
@@ -1307,8 +1350,8 @@ test('(19-11-2026, asked: "site hr admin nasel ok to user asel ani tyala pages w
   const menu = require('../api/menu'); assert.strictEqual(typeof menu.PAGES, 'object');
   assert.match(fs.readFileSync(path.join(root, 'api', 'hr.js'), 'utf8'), /await DR\.guard\(s, x\.action, ATT\.me\);\n[^\n]*\n  PG\.guard\(s, x\.action, SELF\);\n  try \{ send/);
   assert.match(fs.readFileSync(path.join(root, 'api', 'face.js'), 'utf8'), /require\('\.\.\/lib\/pages'\)\.guard\(s, x\.action, SELF\);/);
-  assert.match(fs.readFileSync(path.join(root, 'api', 'menu.js'), 'utf8'), /mayOpen\(p\.who, s\.role, ho\) && PG\.mayOpen\(s, p\.key\)/);
-  assert.ok(!fs.readdirSync(path.join(root, 'sql')).some(f => /hr_step20/.test(f)), 'no database step – the pages stay on his access line in the Portal');
+  assert.match(fs.readFileSync(path.join(root, 'api', 'menu.js'), 'utf8'), /\(mayOpen\(p\.who, s\.role, ho\) \|\| \(p\.thing && \(s\.role === 'user' \|\| s\.role === 'admin'\) && power\.has\(s, p\.thing\)\)\) && thingOk\(p\) && PG\.mayOpen\(s, p\.key\)/);      // (20-11-2026) + "Site HR access"
+  assert.ok(!fs.readdirSync(path.join(root, 'sql')).some(f => /create table if not exists public\.hr_\w*page/.test(fs.readFileSync(path.join(root, 'sql', f), 'utf8'))), 'no database step – the pages stay on his access line in the Portal');      // (20-11-2026: step 20 is location tracking, not pages)
 });
 
 test('(19-11-2026, asked: "portal and hr madhe ask button de … kahi hi vicharle app badal sagli detail proper tyane sangawi"; his answers: guidance only, the web first) "Ask": from the guide and his role only – never the data; through HR\'s one AI door with the guide kept by the provider (its cost counted); a limit an hour; the HR office only; the page puts every word in as text', async () => {
@@ -1353,4 +1396,310 @@ test('(19-11-2026, asked: "portal and hr madhe ask button de … kahi hi vicharl
   assert.match(page, /<button class="top-b ask" id="ask_open"[^>]* hidden>/); assert.match(page, /<script src="ask\.js"><\/script>/); assert.match(page, /ak\.hidden = !!AS \|\| me\.user\.role === 'self' \|\| !window\.HRASK;/);
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(js), 'no HTML from words'); assert.match(js, /action: 'helpAsk'/); assert.match(js, /setAttribute\('data-noi18n', ''\)/);
   for (const L of ['mr', 'hi']) { const d = JSON.parse(fs.readFileSync(path.join(root, 'public', 'i18n', L + '.json'), 'utf8')); for (const k of ['Ask', 'Send', 'Type your question…', 'How do I add an employee?', 'You asked {0} questions in the last hour – ask again a little later.']) assert.ok(d[k], L + ': ' + k); }
+});
+
+test('the dashboard (20-11-2026, his picture "option B"): "Signed in" and "Not signed in yet" side by side – still only reading', () => {
+  const dash = fs.readFileSync(path.join(root, 'public', 'dash.js'), 'utf8'), act = fs.readFileSync(path.join(root, 'lib', 'act_dash.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+  assert.match(dash, /var rs = el\('div', 'dk-r s'\); rs\.appendChild\(who\(r\)\); rs\.appendChild\(notIn\(r\)\);/, 'the two lists are one row under the red card');
+  assert.match(dash, /w\.state === 'on' \|\| w\.state === 'out' \|\| w\.state === 'check'/, 'signed in = an IN today');
+  assert.match(dash, /w\.state === 'none' && w\.mark !== 'leave'/, 'not signed in: not on leave, not off');
+  assert.match(dash, /!!w\.shift_at && w\.shift_at > r\.now/, 'a shift that begins later is told apart'); assert.match(dash, /'Not signed in yet · ' \+ due\.length/, 'the count = those whose shift has begun');
+  assert.match(act, /shift_at: d\.shift && shStart\[d\.shift\] \? String\(shStart\[d\.shift\]\)\.slice\(0, 5\) : ''/); assert.ok(!/db\('(POST|PATCH|PUT|DELETE)'/.test(act), 'attDash writes nothing');
+  assert.deepStrictEqual([...new Set([...dash.matchAll(/api\('([a-zA-Z]+)'/g)].map(x => x[1]))].sort(), ['attDash', 'punchSelfie'], 'nothing new is asked');
+  assert.match(html, /\.dk-r\.s\{grid-template-columns:1fr 1fr/); assert.match(html, /@media\(max-width:760px\)\{\.dk-r\.s,\.dk-r\.b\.b2\{grid-template-columns:1fr\}\}/);
+  for (const f of ['mr', 'hi']) { const t = JSON.parse(fs.readFileSync(path.join(root, 'public', 'i18n', f + '.json'), 'utf8')); for (const k of ['Signed in · {0}', 'Not signed in yet · {0}', 'Not signed in', 'Shift at {0}', 'Everybody of today has signed in.']) assert.ok(t[k], f + ': ' + k); }
+});
+
+test('(20-11-2026) "Site HR access": every thing once, the ten of before kept; every check names a thing; the HO HR is the Super Admin at every door; the page sets a role\'s thing', () => {
+  const P = require('../lib/powers'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+  assert.strictEqual(new Set(P.KEYS).size, P.KEYS.length, 'each thing once'); assert.ok(P.THINGS.every(t => t.group && t.name && typeof t.admin === 'boolean' && typeof t.user === 'boolean'));
+  assert.ok(P.THINGS.every(t => !t.from || P.KEYS.indexOf(t.from) > -1), 'a "from" is a thing'); assert.ok(P.HO_ONLY.length >= 10);
+  // before 20-11-2026: the HR Admin had every power but the sign-in for all; an HR User had none of them
+  for (const p of P.POWERS) { const t = P.THINGS.find(x => x.key === p.key); assert.strictEqual(t.admin, p.key !== 'signin', p.key); assert.strictEqual(t.user, false, p.key); }
+  // every check in the server names a thing of the list
+  const files = ['api/hr.js', 'api/face.js'].concat(fs.readdirSync(path.join(root, 'lib')).filter(f => /\.js$/.test(f)).map(f => 'lib/' + f)), used = new Set();
+  files.forEach(f => { for (const m of rd(f).matchAll(/(?:power|require\('\.\.?\/(?:lib\/)?powers'\))\.(?:need|has)\(s, '([a-z_]+)'/g)) used.add(m[1]); });
+  assert.ok(used.size >= 35, 'checks found: ' + used.size); used.forEach(k => assert.ok(P.KEYS.indexOf(k) > -1, 'unknown thing ' + k));
+  // the HO HR = the Super Admin: at every door that reads a sign-in
+  assert.match(rd('lib/door.js'), /await require\('\.\/act_month'\)\.isHo\(s\)\) \{ s\.site_role = s\.role; s\.role = 'super'; s\.ho = true; \}/);
+  for (const f of ['api/hr.js', 'api/face.js', 'api/me.js', 'api/menu.js']) assert.match(rd(f), /door'\)\.prepare\(|DOOR\.prepare\(/, f);
+  // stored without a database step: the HR User's under "user.<thing>" in hr_admin_powers
+  assert.strictEqual(P.rowKey('user', 'emp_add'), 'user.emp_add'); assert.strictEqual(P.rowKey('admin', 'emp_add'), 'emp_add');
+  // the page: one switch a role and a thing; hr.js tells every page what may be shown (HRCAN)
+  const mus = rd('public/mus.js'), hr = rd('public/hr.js'); assert.match(mus, /\['admin', 'user'\]\.forEach\(function \(role\) \{/); assert.match(mus, /\['rpowers', 'Site HR access'\]/);
+  assert.match(hr, /window\.HRCAN = can;/); assert.match(hr, /\['rpowers', 'Site HR access'\]/);
+  for (const f of ['public/att.js', 'public/emp15.js', 'public/mus.js', 'public/book.js', 'public/ai.js']) assert.match(rd(f), /window\.HRCAN/, f);
+});
+
+
+test('(20-11-2026, step 20) location tracking: only between IN and OUT; the SQL step only adds – its one delete is the 30-day timer; the places are never in the backup; a day\'s parts', () => {
+  const T = require('../lib/act_track'), rd = f => fs.readFileSync(path.join(root, f), 'utf8'), sql = rd('sql/hr_step20_tracking.sql').replace(/^\s*--.*$/gm, '');
+  assert.deepStrictEqual([T.EVERY_MIN, T.KEEP_DAYS], [5, 30]); assert.deepStrictEqual(T.SELF, ['myTrack', 'trackSend']);
+  assert.ok(!/drop |truncate|alter table public\.hr_(?!track)/i.test(sql), 'nothing of before is changed'); assert.deepStrictEqual((sql.match(/delete from/gi) || []).length, 1, 'one delete: the timer');
+  assert.match(sql, /cron\.schedule\('hr-track-30-days', '0 21 \* \* \*', \$job\$ delete from public\.hr_track_points where at < now\(\) - interval '30 days' \$job\$\)/);
+  assert.match(sql, /enable row level security/); assert.match(sql, /revoke all on public\.%I from public, anon, authenticated/);
+  assert.ok(!/hr_track_points:/.test(rd('api/backup-export.js')), 'the places are never in the backup');
+  // the duty times: an IN until its OUT; an IN still open runs until now; a point outside them is never kept (the server's filter)
+  const d = T.duties([{ kind: 'in', at: '2026-11-20T03:00:00Z' }, { kind: 'out', at: '2026-11-20T12:00:00Z' }], Date.parse('2026-11-20T13:00:00Z'));
+  assert.deepStrictEqual(d.map(w => [w.from, w.to, !!w.open]), [[Date.parse('2026-11-20T03:00:00Z'), Date.parse('2026-11-20T12:00:00Z'), false]]);
+  assert.match(String(T.ACT.trackSend), /d\.some\(w => p\.t >= w\.from - 60000 && p\.t <= w\.to \+ 60000\) && !offOn\(off, day\(p\.t\)\)/);
+  // OFF: from a day, to a day (empty: until switched on again)
+  assert.strictEqual(T.offOn([{ from_day: '2026-11-21', to_day: '2026-11-22' }], '2026-11-20'), false); assert.strictEqual(T.offOn([{ from_day: '2026-11-21', to_day: null }], '2026-12-30'), true);
+  assert.strictEqual(T.offOn([{ from_day: '2026-11-21', to_day: null, ended_at: '2026-11-25T00:00:00Z' }], '2026-12-30'), false, 'switched on again');
+  // a day's parts: at a work place, moving, outside, no signal over 15 minutes
+  const place = { name: 'Office', shape: 'circle', lat: 18.5, lng: 73.8, radius_m: 150 }, t0 = Date.parse('2026-11-20T03:30:00Z');
+  const r = T.route([{ t: t0, lat: 18.5, lng: 73.8, acc: 5, speed: 0 }, { t: t0 + 300000, lat: 18.51, lng: 73.8, acc: 5, speed: 6 }, { t: t0 + 600000, lat: 18.53, lng: 73.8, acc: 5, speed: 0 }, { t: t0 + 3000000, lat: 18.53, lng: 73.8, acc: 5, speed: 0 }], [place]);
+  assert.deepStrictEqual(r.parts.map(p => p.kind), ['place', 'moving', 'outside', 'nosignal', 'outside']); assert.ok(r.sum.km > 3 && r.sum.km < 4, 'about 3.3 km: ' + r.sum.km);
+  // the page: Live, a person's day, Settings; only text
+  const js = rd('public/track.js'); assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\b(alert|confirm|prompt)\(/.test(js)); assert.match(js, /\[\['live', 'Live'\], \['day', 'A person\\'s day'\], \['settings', 'Settings'\]\]/);
+});
+
+test('(21-11-2026) every access is given in the PORTAL: the ticket names what THIS person may do and whether he is HO HR; the Rule Book and the HO HR list set nothing any more', async () => {
+  const P = require('../lib/powers'), S = require('../lib/session'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+  // the ticket: only proper keys are kept; a ticket of a Portal of before carries nothing of it
+  const old = await portal.verify(ticket({ role: 'admin' })); assert.deepStrictEqual([old.acc, old.can, old.ho], [false, null, null]);
+  const c = await portal.verify(ticket({ role: 'admin', acc: 1, can: ['places', 'track_see', 'Bad Key', '<x>', 7], ho: true,
+    sites: [{ code: 'S1', name: 'Site One', role: 'admin', can: ['places', 'track_see'], ho: true }, { code: 'S2', name: 'Site Two', role: 'user', can: ['manual'], ho: false }] }));
+  assert.deepStrictEqual([c.acc, c.can, c.ho], [true, ['places', 'track_see'], true]);
+  assert.deepStrictEqual(c.sites.map(s => [s.code, s.can, s.ho]), [['S1', ['places', 'track_see'], true], ['S2', ['manual'], false]]);
+  const sup = await portal.verify(ticket({ super: true, role: 'admin', acc: 1, can: ['places'], ho: true })); assert.deepStrictEqual([sup.role, sup.acc, sup.can, sup.ho], ['super', true, null, null]);
+  const self = await portal.verify(ticket({ aud: 'hrme', role: 'user', acc: 1, can: ['places'], ho: true, mods: [{ key: 'hrme', name: 'My HR', url: 'https://main.test/hr' }] })); assert.strictEqual(self.acc, false, '"My HR" is nobody\'s office access');
+  // what he may do: exactly what the Portal named – for an HR Admin too; a thing not named is not his, whatever its default was
+  const admin = { role: 'admin', site: 'S1', info: { acc: true, can: ['places', 'track_see'], ho: false } };
+  assert.strictEqual(P.portal(admin), true); const g = P.given(admin);
+  assert.deepStrictEqual(Object.keys(g).filter(k => g[k]).sort(), ['places', 'track_see']); assert.deepStrictEqual(Object.keys(g).sort(), P.KEYS.slice().sort());
+  assert.strictEqual(P.has(admin, 'places'), true); assert.strictEqual(P.has(admin, 'correct'), false, 'an HR Admin\'s default of before does not count any more');
+  assert.deepStrictEqual(await P.mine(admin), g); await P.need(admin, 'track_see');
+  await assert.rejects(() => P.need(admin, 'correct'), e => { assert.strictEqual(e.status, 403); assert.match(e.message, /Portal → Users & Access → your name → Pages → HR/); return true; });
+  const user = { role: 'user', site: 'S1', info: { acc: true, can: [] } }; assert.ok(Object.values(P.given(user)).every(v => v === false), 'nothing given: nothing');
+  assert.strictEqual(P.given({ role: 'super', site: 'S1', info: { acc: true } }), null); assert.strictEqual(P.given({ role: 'admin', site: 'S1', info: {} }), null, 'a sign-in of before: as before');
+  assert.strictEqual(P.portal({ role: 'admin', info: { acc: 1 } }), false, 'only a true "acc" of the session');
+  // "All sites": the site that is opened counts, with what the Portal gave him THERE
+  const as = S.as({ role: 'admin', site: 'S1', email: 'a@b.test', info: { acc: true, can: ['places'], ho: true, sites: c.sites } }, 'S2');
+  assert.deepStrictEqual([as.site, as.role, as.info.can, as.info.ho], ['S2', 'user', ['manual'], false]);
+  // who is HO HR: the Portal's word, not the list of HR
+  const M = require('../lib/act_month');
+  assert.strictEqual(await M.isHo({ role: 'admin', site: 'S1', email: 'a@b.test', info: { acc: true, ho: true } }), true);
+  assert.strictEqual(await M.isHo({ role: 'admin', site: 'S1', email: 'a@b.test', info: { acc: true, ho: false } }), false);
+  assert.strictEqual(await M.isHo({ role: 'self', site: 'S1', email: 'a@b.test', info: { acc: true, ho: true } }), false);
+  // nothing is set in HR any more
+  const { ACT } = require('../api/hr'), sp = { role: 'super', site: 'S1', email: 's@b.test', info: { acc: true } };
+  await assert.rejects(() => ACT.powerSet(sp, { power: 'places', role: 'admin', on: true }), e => { assert.strictEqual(e.status, 400); assert.match(e.message, /given in the Portal now/); return true; });
+  await assert.rejects(() => ACT.hoSet(sp, { email: 'x@y.test', on: true }), e => { assert.strictEqual(e.status, 400); assert.match(e.message, /given in the Portal now/); return true; });
+  assert.match(rd('lib/act_muster.js'), /can_set: s\.role === 'super' && !power\.portal\(s\), portal: power\.portal\(s\)/);
+  const mus = rd('public/mus.js'); assert.match(mus, /if \(a\.portal\) \{/); assert.match(mus, /Access is given in the Portal\./); assert.ok(mus.indexOf('if (a.portal) {') < mus.indexOf("api('powerSet'"), 'the note comes before any switch');
+  assert.match(rd('public/month.js'), /if \(r\.portal\) \{ card\.appendChild\(el\('p', 'muted', 'Who is HO HR is given in the Portal/);
+});
+
+test('(21-11-2026, step 21) who verifies / approves person by person, step by step; a punch from outside waits and counts only after the last step; the SQL step only adds', () => {
+  const F = require('../lib/act_flows'), rd = f => fs.readFileSync(path.join(root, f), 'utf8'), sql = rd('sql/hr_step21_flows.sql').replace(/^\s*--.*$/gm, ''), src = rd('lib/act_flows.js'), att = rd('lib/act_attend.js');
+  assert.ok(!/drop |truncate|delete from|alter table public\.hr_(?!approvers|flows|transfers)/i.test(sql), 'nothing of before is changed, nothing is deleted');
+  for (const t of ['hr_approvers', 'hr_flows', 'hr_transfers']) assert.ok(sql.indexOf('create table if not exists public.' + t + ' ') > -1, t);
+  assert.match(sql, /grant select, insert, update on public\.%I to service_role/); assert.match(sql, /'hr-proofs', 'hr-proofs', false/);
+  assert.ok(!/db\('DELETE'/.test(src), 'nothing is deleted'); assert.ok(!/db\('(PATCH|DELETE)', 'hr_punch/.test(src), 'a punch and its decision are only added');
+  // the order: every verifier in his order, then every approver in his order
+  assert.deepStrictEqual(F.order([{ id: 4, stage: 'approve', pos: 2 }, { id: 3, stage: 'approve', pos: 1 }, { id: 2, stage: 'verify', pos: 2 }, { id: 1, stage: 'verify', pos: 1 }]).map(r => r.id), [1, 2, 3, 4]);
+  // one step at a time: only the person it waits for (the Super Admin any step; the HR office only its own step, on its own site)
+  const f = { site: 'A', status: 'pending', step: 0, chain: [{ stage: 'verify', email: 'v@x' }, { stage: 'approve', email: 'a@x' }] }, who = (email, role, extra) => Object.assign({ email: email, role: role || 'self', site: 'A', info: {} }, extra || {});
+  assert.strictEqual(F.mayStep(who('v@x'), f), true); assert.strictEqual(F.mayStep(who('a@x'), f), false, 'the approver waits for the verifier'); assert.strictEqual(F.mayStep(who('V@X'), f), true);
+  assert.strictEqual(F.mayStep(who('s@x', 'super'), f), true); assert.strictEqual(F.mayStep(who('a@x'), Object.assign({}, f, { step: 1 })), true); assert.strictEqual(F.mayStep(who('v@x'), Object.assign({}, f, { status: 'approved' })), false);
+  const hr = { site: 'A', status: 'pending', step: 0, chain: [{ stage: 'approve', role: 'hr', power: 'review' }] };
+  assert.strictEqual(F.mayStep(who('h@x', 'admin', { can: { review: true }, canSite: 'A', canDoor: true }), hr), true); assert.strictEqual(F.mayStep(who('h@x', 'admin', { site: 'B', can: { review: true }, canSite: 'B', canDoor: true }), hr), false, 'not another site\'s HR'); assert.strictEqual(F.mayStep(who('e@x'), hr), false);
+  // the punch: refused as before without the reason and proof; with them kept as a waiting punch – never an "ok" one
+  assert.match(att, /if \(!x\.outside\) throw fail\(403, 'You are outside your work place/); assert.match(att, /if \(outside\) why\.push\('outside a work place/); assert.match(att, /status: why\.length \? 'review' : 'ok'/);
+  assert.match(att, /A punch from outside is decided step by step/); assert.match(src, /decision: ok \? 'accepted' : 'refused'/); assert.match(src, /if \(!ok && note\.length < 3\)/);
+  const js = rd('public/flows.js'); assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\b(alert|confirm|prompt)\(/.test(js)); assert.match(rd('public/index.html'), /<script src="flows\.js"><\/script>/);
+});
+
+test('(21-11-2026, step 21) Our team gives only what he said (never the year of birth); a transfer waits for the NEW site; on the way any site\'s work place counts', () => {
+  const T = require('../lib/act_team'), rd = f => fs.readFileSync(path.join(root, f), 'utf8'), src = rd('lib/act_team.js'), att = rd('lib/act_attend.js');
+  assert.deepStrictEqual(T.SELF, ['teamAll']); assert.strictEqual(T.ageOn('1996-11-21', '2026-11-21'), 30); assert.strictEqual(T.ageOn('1996-11-22', '2026-11-21'), 29); assert.strictEqual(T.ageOn('', '2026-11-21'), null); assert.strictEqual(T.dayMonth('1996-02-02'), '2 Feb');
+  const people = src.slice(src.indexOf('people: page.map('), src.indexOf('more: rows.length')); assert.ok(!/dob:|joined_on|salary|aadhaar|pan\b/i.test(people), 'a card has no date of birth and nothing private'); assert.match(people, /birthday: e\.dob \? dayMonth\(e\.dob\)/);
+  assert.match(src, /if \(t\.to_site !== s\.site\) throw fail\(403, 'Only the HR of '/); assert.match(src, /hr_transfers\?id=eq\.' \+ t\.id \+ '&status=eq\.sent'/); assert.ok(!/db\('DELETE'/.test(src), 'nothing is deleted');
+  for (const a of ['transferSend', 'transferAccept', 'transferReject']) assert.match(String(require('../api/hr').ACT[a]), /await power\.need\(s, 'emp_transfer'\)/, a);
+  assert.match(att, /if \(rule && rule\.any\) return/); assert.match(att, /if \(rule && rule\.only\)/); assert.match(rd('api/jobs.js'), /returnDue\(\)/);
+  const js = rd('public/team.js'); assert.ok(!/innerHTML|insertAdjacentHTML|document\.write|\b(alert|confirm|prompt)\(/.test(js)); assert.match(rd('public/index.html'), /<script src="team\.js"><\/script>/);
+});
+
+test('(21-11-2026, step 21) a new employee sent for verification: made only by the last approval; the adder never approves his own; his sign-in stays the Portal\'s', () => {
+  const rd = f => fs.readFileSync(path.join(root, f), 'utf8'), src = rd('lib/act_newemp.js'), fl = rd('lib/act_flows.js'), js = rd('public/newemp.js'), api = rd('api/hr.js');
+  assert.match(api, /FLOWS\.HOOKS\.new_employee = NEWEMP\.finish;/); assert.match(fl, /if \(ok && last && HOOKS\[f\.kind\]\)/, 'made by the last approval only'); assert.match(fl, /status: 'pending', decided_at: null/, 'cannot be made: the approval is taken back');
+  assert.match(fl, /f\.kind === 'new_employee' && ok && last && s\.role !== 'super' && mailsOf\(s\)\.indexOf\(low\(f\.asked_by\)\) > -1/, 'the adder does not give the last approval himself');
+  for (const a of ['neDraft', 'neDocUrl', 'neDocRead', 'neSend', 'neCancel']) assert.match(String(require('../api/hr').ACT[a]), /await power\.need\(s, 'emp_add'\)/, a);
+  assert.match(src, /R\.employee\(form\)/, 'the same checks as Add employee'); assert.match(src, /await taken\(\[c\.row\], ''\)/); assert.ok(!/db\('DELETE'/.test(src), 'nothing is deleted');
+  assert.match(src, /Only the HR Admin of the site or the Super Admin gives a sign-in/); assert.ok(!/require\('\.\/mail'\)/.test(src), 'HR\'s server sends no letter with a sign-in – the Portal does');
+  assert.match(js, /window\.HRPORTAL\('api\/hrlogin', \{ site: made\.site, mail: true, people: \[/, 'the page asks the Portal'); assert.ok(!/localStorage|sessionStorage|innerHTML|insertAdjacentHTML|document\.write/.test(js));
+  assert.match(rd('public/index.html'), /<script src="newemp\.js"><\/script>/);
+});
+
+test('AI: an identity, bank or pay paper – or a photo whose kind is not said – is not sent to the AI service unless the Super Admin allowed it (the audit of 21-11-2026)', () => {
+  const AI = require('../lib/ai'), R = require('../lib/rules'), was = process.env.HR_AI_SENSITIVE_DOCS;
+  try {
+    delete process.env.HR_AI_SENSITIVE_DOCS; assert.strictEqual(AI.sensitiveOk(), false, 'off until it is set');
+    for (const k of ['aadhaar', 'pan', 'bank_passbook', 'salary_slip', 'caste', 'licence', 'other', '']) assert.throws(() => AI.paperGate(k), e => e.code === 'aisensitive' && e.status === 403, k || '(no kind)');
+    for (const k of ['education', 'experience', 'insurance']) assert.doesNotThrow(() => AI.paperGate(k), k);
+    AI.SENSITIVE.forEach(k => assert.ok(R.docKind(k), 'a kind of HR: ' + k));
+    process.env.HR_AI_SENSITIVE_DOCS = 'yes'; assert.strictEqual(AI.sensitiveOk(), false, 'only the exact word "true"');
+    process.env.HR_AI_SENSITIVE_DOCS = 'true'; for (const k of ['aadhaar', 'bank_passbook', '']) assert.doesNotThrow(() => AI.paperGate(k));
+  } finally { if (was === undefined) delete process.env.HR_AI_SENSITIVE_DOCS; else process.env.HR_AI_SENSITIVE_DOCS = was; }
+  // the gate stands BEFORE the file is opened and before the call, in each of the three readers
+  const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, '..', 'lib', f), 'utf8');
+  const a = src('act_ai.js'), n = src('act_newemp.js');
+  const doc = a.slice(a.indexOf('async aiReadDoc('), a.indexOf('async aiReadUpload(')), up = a.slice(a.indexOf('async aiReadUpload('), a.indexOf('async aiAsk(')), ne = n.slice(n.indexOf('async neDocRead('), n.indexOf('async neSend('));
+  for (const [name, t] of [['aiReadDoc', doc], ['aiReadUpload', up], ['neDocRead', ne]]) { const g = t.indexOf('paperGate('), l = t.indexOf('.link('), c = t.indexOf('AI.call('); assert.ok(g > -1 && g < l && l < c, name + ': gate, then the file, then the call'); }
+});
+
+test('an approved leave is paid only from a balance, from 1 November 2026 – under the site\'s policy of before too (21-11-2026)', () => {
+  const L = require('../lib/leave'), old = { id: 1, valid_from: '2026-10-01', per_month: 1, carry: true, auto_absent: false };
+  assert.strictEqual(L.NEED_BALANCE_FROM, '2026-11-01');
+  const run = (from, n) => { const days = [], leave = {}, leave2 = {}; for (let i = 0; i < n; i++) { const d = from.slice(0, 8) + String(+from.slice(8) + i).padStart(2, '0'); days.push({ day: d, code: 'A' }); leave[d] = 1; leave2[d] = { days: 1 }; } return { days, leave, leave2 }; };
+  // November: one day in the balance, fourteen approved – one is paid, the others stay absent; the balance never goes below nothing
+  let x = run('2026-11-02', 14), w = L.walk(x.days, { policies: [Object.assign({}, old, { valid_from: '2026-11-01' })], first: '2026-11-01', leave: x.leave });
+  assert.deepStrictEqual([w.balance, Object.keys(w.marks), w.months['2026-11'].used], [0, ['2026-11-02'], 1]);
+  const polOn = () => ({ earn: 'month', per_month: 1, carry: true, auto_absent: false, strict: false });
+  let k = L.walk2(x.days, { polOn, leave: x.leave2 });
+  assert.deepStrictEqual([k.paid, Object.keys(k.marks), k.absent['2026-11-03'], k.absent['2026-11-15']], [0, ['2026-11-02'], 'nobalance', 'nobalance']);
+  k = L.walk2(x.days, { polOn: () => null, leave: x.leave2 }); assert.deepStrictEqual([k.paid, Object.keys(k.marks).length], [0, 0], 'no policy at all: nothing to pay a leave from');
+  // October counts as it did: the leave is taken as asked
+  x = run('2026-10-05', 3); w = L.walk(x.days, { policies: [old], first: '2026-10-01', leave: x.leave }); assert.deepStrictEqual([w.balance, Object.keys(w.marks).length], [-2, 3]);
+  k = L.walk2(x.days, { polOn, leave: x.leave2 }); assert.deepStrictEqual([k.paid, Object.keys(k.marks).length], [-2, 3]);
+});
+
+test('a punch taken without network is refused when HR_OFFLINE_PUNCH=off – before anything is read or written about it (21-11-2026)', () => {
+  const fs = require('fs'), path = require('path'), a = fs.readFileSync(path.join(__dirname, '..', 'lib', 'act_attend.js'), 'utf8');
+  const p = a.slice(a.indexOf('async punch('));
+  const gate = p.indexOf("if (x.offline && String(process.env.HR_OFFLINE_PUNCH || '').toLowerCase() === 'off') throw fail(403,"), first = p.indexOf("'hr_punches"), post = p.indexOf("db('POST', 'hr_punches'");
+  assert.ok(gate > -1, 'the switch is read in the punch');
+  assert.ok(post > gate, 'and it stands before the punch is written');
+  assert.ok(/'nooffline'\)/.test(p.slice(gate, gate + 400)), 'with its own code for the app');
+  assert.ok(first > -1);
+});
+
+/* (22-11-2026) DEMO SITES (lib/demo.js, HR_DEMO_SITES) – a site made to show the app is kept apart from the real ones in both
+ * directions, and only ITS made-up employees are let past two phone rules of a punch. Empty setting = nothing changes. */
+test('demo sites: kept apart both ways; nothing changes while the setting is empty', async () => {
+  const D = require('../lib/demo'), was = process.env.HR_DEMO_SITES, rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+  const keep = { f: global.fetch, u: process.env.SUPABASE_URL, k: process.env.SUPABASE_SECRET_KEY };
+  try {
+    delete process.env.HR_DEMO_SITES;
+    assert.deepStrictEqual(D.list(), []); assert.strictEqual(D.is('DEMO'), false); assert.strictEqual(D.scope({ site: 'VTR' }), ''); assert.strictEqual(D.scope({ site: 'DEMO' }), '');
+    assert.strictEqual(D.sees({ site: 'VTR' }, 'DEMO'), true, 'no demo site is set: as before');
+    process.env.HR_DEMO_SITES = ' demo , x);drop, ,D2 ';
+    assert.deepStrictEqual(D.list(), ['DEMO', 'D2'], 'only plain codes are taken – nothing else reaches a query');
+    assert.strictEqual(D.is('demo'), true); assert.strictEqual(D.is('VTR'), false); assert.strictEqual(D.is(''), false); assert.strictEqual(D.is(undefined), false);
+    assert.strictEqual(D.scope({ site: 'DEMO' }), '&site=eq.DEMO', 'a demo site\'s person: his own demo site only');
+    assert.strictEqual(D.scope({ site: 'VTR' }), '&site=not.in.(DEMO,D2)', 'a real site\'s person: never a demo site');
+    assert.strictEqual(D.scope(null), '&site=not.in.(DEMO,D2)');
+    assert.strictEqual(D.sees({ site: 'DEMO' }, 'DEMO'), true); assert.strictEqual(D.sees({ site: 'DEMO' }, 'VTR'), false); assert.strictEqual(D.sees({ site: 'DEMO' }, 'D2'), false);
+    assert.strictEqual(D.sees({ site: 'VTR' }, 'DEMO'), false); assert.strictEqual(D.sees({ site: 'VTR' }, '18B'), true);
+
+    // "Our team" really asks the database that way (the database is a made-up one here: only what is ASKED is looked at)
+    process.env.HR_DEMO_SITES = 'DEMO'; process.env.SUPABASE_URL = 'http://127.0.0.1:9'; process.env.SUPABASE_SECRET_KEY = 'k';
+    let asked = [];
+    global.fetch = async u => { asked.push(decodeURIComponent(String(u))); return { ok: true, status: 200, text: async () => '[]', json: async () => [], headers: { get: () => null } }; };
+    const T = require('../lib/act_team');
+    const emp = q => asked.filter(u => /\/hr_employees\?/.test(u) && /status=neq\.left/.test(u) && q.test(u));
+    for (const [site, want, not] of [['DEMO', /[?&]site=eq\.DEMO(&|$)/, /not\.in/], ['VTR', /[?&]site=not\.in\.\(DEMO\)/, /site=eq\.DEMO/]]) {
+      asked = []; await T.ACT.teamAll({ site: site, email: 'a@example.com', role: 'user', sites: [{ code: site, name: site }] }, { site: site === 'DEMO' ? 'VTR' : 'DEMO' });
+      const e = asked.filter(u => /\/hr_employees\?/.test(u) && /status=neq\.left/.test(u));
+      assert.ok(e.length >= 2, site + ': the people are read');
+      e.forEach(u => { assert.ok(want.test(u), site + ' is kept apart: ' + u); assert.ok(!not.test(u), site + ': ' + u); });
+      assert.ok(emp(/./).length, 'read');
+    }
+    delete process.env.HR_DEMO_SITES; asked = []; await T.ACT.teamAll({ site: 'VTR', email: 'a@example.com', role: 'user', sites: [{ code: 'VTR', name: 'VTR' }] }, {});
+    asked.filter(u => /\/hr_employees\?/.test(u)).forEach(u => assert.ok(!/not\.in|site=eq/.test(u), 'no setting: every site, as before – ' + u));
+  } finally {
+    global.fetch = keep.f;
+    for (const [k, v] of [['HR_DEMO_SITES', was], ['SUPABASE_URL', keep.u], ['SUPABASE_SECRET_KEY', keep.k]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+  // every list that reads EVERY site's people goes through it
+  for (const f of ['lib/act_team.js', 'lib/act_flows.js', 'lib/act_reporting.js']) assert.ok(/require\('\.\/demo'\)/.test(rd(f)), f);
+  // the punch: the two phone rules are let go ONLY by the employee's own site – a made-up location is still refused for everybody
+  const p = rd('lib/act_attend.js');
+  assert.ok(/const demo = require\('\.\/demo'\)\.is\(emp\.site\);/.test(p), 'asked by the employee\'s own site, never by what the phone sends');
+  assert.ok(/if \(x\.dev_options === true && !demo\) throw fail\(403/.test(p));
+  assert.ok(/if \(x\.mock === true\) throw fail\(403/.test(p), 'a made-up location: refused on a demo site too');
+  assert.ok(/if \(bound && bound\.device_id !== did && demo\) \{[^}]*active: false[^}]*\}/.test(p) && /'Phone released \(demo site\)'/.test(p), 'the earlier phone is let go and written down');
+  assert.ok(/=== 'true' && !demo;/.test(p));
+});
+
+// (23-11-2026, his decision: "falcon … hr madhe jodaych"; pictures N6–N8) FALCON opened from HR: the pass and the Mess card
+test('FALCON from HR: the pass carries only code, name, mobile, site, designation, today\'s first IN – signed, 2 minutes; the card asks only by the site', async () => {
+  const F = require('../lib/act_falcon');
+  const keep = { f: global.fetch, u: process.env.SUPABASE_URL, k: process.env.SUPABASE_SECRET_KEY, fu: process.env.FALCON_URL, fs: process.env.FALCON_HR_SECRET };
+  const S = 'a-made-up-shared-word-of-32-letters!!';
+  try {
+    process.env.SUPABASE_URL = 'https://made-up.supabase.co'; process.env.SUPABASE_SECRET_KEY = 'test-key-not-a-real-one';
+    delete process.env.FALCON_URL; delete process.env.FALCON_HR_SECRET;
+    const s = { email: 'someone@example.com', role: 'self', site: 'VTR', info: {} };
+    await assert.rejects(F.ACT.falconPass(s), e => e.code === 'falconoff', 'not connected: no pass (the app shows no card)');
+    process.env.FALCON_URL = 'https://falcon.example.com/'; process.env.FALCON_HR_SECRET = S;
+    const asked = [];
+    global.fetch = async (u, o) => {
+      asked.push({ u: String(u), o });
+      const j = b => ({ ok: true, status: 200, json: async () => b, text: async () => JSON.stringify(b), headers: { get: () => null } });
+      if (/falcon\.example\.com\/api\/hr$/.test(u)) return j({ ok: true, site: 'VTR', now: '2026-11-23T07:00:00Z', messes: [{ name: 'Camp Mess', lat: 18.5, lng: 73.8, radius_m: 100, meal: { meal: 'lunch', from: '12:00', to: '14:30', order_by: '11:30', now: true, parcel_open: false }, dishes: ['Dal', 'Rice', 'Salad', 'Extra'] }] });
+      if (/hr_employees\?select=id,code/.test(u)) return j([{ id: '11111111-1111-1111-1111-111111111111', code: 'RCL0123', name: 'Made Up', category: 'staff', site: 'VTR', status: 'active', email: 'someone@example.com', portal_email: 'someone@example.com' }]);
+      if (/hr_employees\?select=mobile/.test(u)) return j([{ mobile: '9876543210', designation: { name: 'Site Engineer' } }]);
+      if (/hr_punches\?/.test(u)) return j([{ id: 'p1', kind: 'in', at: '2026-11-23T03:22:00Z' }]);
+      return j([]);
+    };
+    const r = await F.ACT.falconPass(s);
+    assert.strictEqual(r.web, 'https://falcon.example.com'); assert.strictEqual(r.seconds, 120);
+    const [v, payload, sig] = r.pass.split('.');
+    assert.strictEqual(v, 'v1');
+    assert.strictEqual(sig, crypto.createHmac('sha256', S).update('falcon-hr-pass.v1.' + payload).digest('base64url'), 'signed with the shared word');
+    const c = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    assert.deepStrictEqual(Object.keys(c).sort(), ['c', 'd', 'day', 'exp', 'in', 'jti', 'm', 'n', 's'], 'nothing else of him');
+    assert.strictEqual(c.c, 'RCL0123'); assert.strictEqual(c.m, '9876543210'); assert.strictEqual(c.s, 'VTR'); assert.strictEqual(c.d, 'Site Engineer'); assert.strictEqual(c.in, '08:52');
+    assert.ok(c.exp - Math.floor(Date.now() / 1000) <= 120 && /^[0-9a-f]{32}$/.test(c.jti));
+    assert.ok(asked.some(a => /hr_punches\?.*kind=eq\.in.*limit=1/.test(a.u)), 'today\'s FIRST punch-in');
+    const r2 = await F.ACT.falconPass(s); assert.notStrictEqual(JSON.parse(Buffer.from(r2.pass.split('.')[1], 'base64url')).jti, c.jti, 'a new number each time');
+    // the card: only the site's code goes to FALCON, with the shared word
+    asked.length = 0;
+    const card = await F.ACT.falconCard(s);
+    const call = asked.find(a => /falcon\.example\.com/.test(a.u));
+    assert.deepStrictEqual(JSON.parse(call.o.body), { card: { site: 'VTR' } });
+    assert.strictEqual(call.o.headers.Authorization, 'Bearer ' + S);
+    assert.strictEqual(card.messes[0].name, 'Camp Mess'); assert.strictEqual(card.messes[0].meal.meal, 'lunch'); assert.strictEqual(card.messes[0].dishes.length, 3);
+    // a sign-in that is no employee (the Super Admin): the card of the site open in the app – no pass
+    const seen = [];
+    global.fetch = async (u, o) => { seen.push({ u: String(u), o }); const b = /falcon\.example\.com\/api\/hr$/.test(u) ? { ok: true, site: 'HO', now: '2026-11-23T07:00:00Z', messes: [] } : [];
+      return { ok: true, status: 200, json: async () => b, text: async () => JSON.stringify(b), headers: { get: () => null } }; };
+    const sa = { email: 'boss@example.com', role: 'super', site: 'HO', info: {} };
+    const c2 = await F.ACT.falconCard(sa);
+    assert.deepStrictEqual(JSON.parse(seen.find(a => /falcon\.example\.com/.test(a.u)).o.body), { card: { site: 'HO' } }, 'the site open in the app');
+    assert.deepStrictEqual(c2.messes, []);
+    await assert.rejects(F.ACT.falconPass(sa), e => e.code === 'noemployee', 'a pass only for an employee');
+    // no mobile in HR: no pass, said so
+    global.fetch = async (u) => { const b = /hr_employees\?select=id,code/.test(u) ? [{ id: '11111111-1111-1111-1111-111111111111', code: 'RCL0123', name: 'X', site: 'VTR', status: 'active', email: 'someone@example.com', portal_email: 'someone@example.com' }] : [];
+      return { ok: true, status: 200, json: async () => b, text: async () => JSON.stringify(b), headers: { get: () => null } }; };
+    await assert.rejects(F.ACT.falconPass(s), e => e.code === 'nomobile');
+    // a plain http address is never used
+    process.env.FALCON_URL = 'http://falcon.example.com'; assert.strictEqual(F.falconUrl(), '');
+    // "My HR" may ask both
+    assert.ok(require('../api/hr.js').SELF.includes('falconPass') && require('../api/hr.js').SELF.includes('falconCard'));
+  } finally {
+    global.fetch = keep.f;
+    for (const [k, v] of [['SUPABASE_URL', keep.u], ['SUPABASE_SECRET_KEY', keep.k], ['FALCON_URL', keep.fu], ['FALCON_HR_SECRET', keep.fs]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+});
+
+/* (27-11-2026, the Portal's step 16) HR'S SUBSCRIPTION: the ticket's `pay` is kept only when proper; "paused" refuses every action and
+ * the face check (code "paused", the words in three languages, who pays); anything else – and no `pay` at all – HR as before */
+test('HR\'s subscription: the ticket\'s pay kept only when proper; paused refuses every action (402 "paused"); else as before', () => {
+  const G = require('../lib/paygate'), src = fs.readFileSync(path.join(root, 'lib', 'portal.js'), 'utf8');
+  assert.match(src, /pay: payOf\(c\.pay\) \};/);
+  const { payOf } = (() => { const m = /function payOf\(v\) \{[\s\S]*?\n\}/.exec(src)[0]; return { payOf: new Function('DAY', m + '; return payOf;')(/^\d{4}-\d{2}-\d{2}$/) }; })();
+  assert.deepStrictEqual(payOf({ s: 'paused', who: 'employee', till: '2026-12-26', grace: '2027-01-01' }), { s: 'paused', who: 'employee', till: '2026-12-26', grace: '2027-01-01' });
+  assert.deepStrictEqual(payOf({ s: 'due', who: 'x', till: 'soon' }), { s: 'due', who: 'company' });
+  assert.strictEqual(payOf({ s: 'unknown' }), null); assert.strictEqual(payOf(null), null); assert.strictEqual(payOf('paused'), null);
+  const s = p => ({ info: p ? { pay: p } : {} });
+  assert.doesNotThrow(() => G.guard(s(null))); for (const st of ['ok', 'trial', 'due', 'free']) assert.doesNotThrow(() => G.guard(s({ s: st, who: 'company' })), st);
+  assert.throws(() => G.guard(s({ s: 'paused', who: 'company' })), e => e.status === 402 && e.code === 'paused' && /admin pays it/.test(e.message) && e.extra.words.length === 3 && e.extra.pay.who === 'company');
+  assert.throws(() => G.guard(s({ s: 'paused', who: 'employee' })), e => /Pay it in the Sketchline app/.test(e.message) && /भरा/.test(e.extra.words[1]));
+  assert.match(fs.readFileSync(path.join(root, 'api', 'face.js'), 'utf8'), /require\('\.\.\/lib\/paygate'\)\.guard\(s\);/);
+  assert.match(fs.readFileSync(path.join(root, 'lib', 'session.js'), 'utf8'), /x\.pay \? \{ pay: x\.pay \} : \{\}/);
+  const page = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+  assert.match(page, /if \(me\.pay && me\.pay\.s === 'paused'\)/); assert.ok(page.indexOf(G.words({ info: { pay: { s: 'paused', who: 'company' } } })[0].replace(/'/g, "\\'")) > -1, 'the page says the same words');
 });

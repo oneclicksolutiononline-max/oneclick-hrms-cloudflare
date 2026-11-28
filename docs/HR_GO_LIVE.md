@@ -28,6 +28,7 @@ Merge them **in this order** (each PR contains the ones before it). The app PRs 
 | 17b (optional – the 5-minute timer) | `sql/hr_step17b_timer.sql` | `HR step 17b done · timer 1 of 1` – first the two Vault secrets `hr_cron_secret` (= CRON_SECRET) and `hr_jobs_url` (= HR address + /api/jobs) |
 | 18 | `sql/hr_step18_payroll.sql` | `HR step 18 done · new tables 6 of 6 · pay columns 3 of 3` |
 | 19 | `sql/hr_step19_ai.sql` | `HR step 19 done · new tables 1 of 1` |
+| 20 | `sql/hr_step20_tracking.sql` | `HR step 20 done · new tables 2 of 2 · timer 1 of 1` |
 
 Every step only adds (tables, columns with defaults, grants); none deletes or changes a row of today. Each file's head has its
 rollback (only while nothing new is entered).

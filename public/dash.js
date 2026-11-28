@@ -2,7 +2,8 @@
  * dashbord … premium feel"; the pictures he approved: "hech design final aahe web sathi"). hr.js opens it: HRDASH.open(me, go).
  *   The sky   – who is at work right now, the day's arc (06:00 → 22:00) with the sun at this moment and the arrivals by time,
  *               four counts beside it.
- *   Who is in – everybody of today: IN, where, the photo of the punch, how he stands.
+ *   Who is in – everybody of today: IN, where, the photo of the punch, how he stands. (20-11-2026, his picture "option B") two lists
+ *               side by side under the red card instead: "Signed in" and "Not signed in yet".
  *   By work place · This week · Needs you (what waits for the office – each opens its own page).
  * It only READS (action attDash) and asks again every minute while it is on the screen. Every text of a person is put in as
  * TEXT, never as HTML. */
@@ -12,7 +13,7 @@
   var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = String(text); return e; };
   var sv = function (tag, attrs, text) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text !== undefined) e.textContent = String(text); return e; };
   var api = function (action, body) { return window.HRAPI('api/hr', Object.assign({ action: action }, body || {})); };
-  var Z = { me: null, go: null, data: null, all: false, timer: null, links: {} };
+  var Z = { me: null, go: null, data: null, all: false, allNot: false, notCat: '', timer: null, links: {} };
   var CAT = { staff: 'Staff', operator: 'Operator', driver: 'Driver', labour: 'Labour' };
   var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var TINT = ['#0B5FA5', '#7A3B6E', '#1F9D57', '#D0553B', '#0F1F3D', '#E0A21B', '#5B6F96', '#2B8C9E'];
@@ -56,7 +57,8 @@
     if (window.HRHEAD && !$('p_dash').hidden) window.HRHEAD.set('HR Dashboard', 'Who is at work right now, today’s count and what waits for the office.', [live, mark, add]);
     root.appendChild(quick());      // (13-11-2026, asked: "quick action khali nahi re warti astat") the quick ways are the first row
     var ra = el('div', 'dk-r a'); ra.appendChild(hero(r)); ra.appendChild(ring(r)); root.appendChild(ra);
-    var rb = el('div', 'dk-r b'); rb.appendChild(who(r)); rb.appendChild(week(r)); rb.appendChild(coming()); root.appendChild(rb);
+    var rs = el('div', 'dk-r s'); rs.appendChild(who(r)); rs.appendChild(notIn(r)); root.appendChild(rs);      // (20-11-2026) who signed in · who not yet
+    var rb = el('div', 'dk-r b b2'); rb.appendChild(week(r)); rb.appendChild(coming()); root.appendChild(rb);
     var rc = el('div', 'dk-r c'); rc.appendChild(needs(r)); rc.appendChild(places(r)); root.appendChild(rc);
     window.HRBADGE = { requests: r.needs.requests, phones: r.needs.phones, attendance: r.needs.review }; if (window.HR && window.HR.badges) window.HR.badges();
     if (!c.total) root.appendChild(el('p', 'muted', 'No employee on this site yet – add them in Employees.'));
@@ -127,15 +129,44 @@
     if (w.mark === 'absent') return el('span', 'dz-chip r', 'Absent');
     return el('span', 'dz-chip s', 'Not marked');
   }
+  // one person of a list: the letters of his name, name, category, code and where / his shift, his time and how he stands
+  function person(w, i, sub, chipEl) {
+    var row = el('div', 'st-w'), av = el('span', 'dz-av', initials(w.name)), bx = el('div', 'st-wn'), nm = el('b', '', w.name); av.style.background = tintOf(w.id); row.appendChild(av);
+    if (CAT[w.category]) nm.appendChild(el('em', 'c-' + w.category, CAT[w.category])); bx.appendChild(nm); bx.appendChild(el('small', '', w.code + (sub ? ' · ' + sub : ''))); row.appendChild(bx);
+    if (w.punch) row.appendChild(thumb(w.punch, w.name + ' – IN ' + w.in, i < SHOW));
+    var t = el('div', 'st-wt'); t.appendChild(el('b', '', w.in || '– –')); t.appendChild(chipEl); row.appendChild(t); return row;
+  }
+  /* (20-11-2026, asked: "dashbord war koni koni sign in kel he samjtey but koni nahi kel he samajat nahiye … sign in kona konach baki";
+   * the picture he chose: option B) TWO LISTS SIDE BY SIDE under the red card.
+   *   Signed in        – who has an IN today: at work (the earliest first), out already, or his punch waits to be checked.
+   *   Not signed in yet – everybody else of today who is not on leave and not off (weekly off / holiday): first those whose shift has
+   *                      begun (red "Not signed in", or "Absent" when the muster already counts him so), then those whose shift begins
+   *                      later today (grey "Shift at 20:00" – not counted as waiting). All · Staff · Operator · Driver · Labour. */
   function who(r) {
-    var n = r.who.length, c = card('Who is in now', n > SHOW ? (Z.all ? 'Show less' : 'See all ' + n) : '', function () { Z.all = !Z.all; draw(); }), wrap = el('div', 'dz-scroll st-who' + (Z.all ? ' all' : ''));
-    (Z.all ? r.who : r.who.slice(0, SHOW)).forEach(function (w, i) {
-      var row = el('div', 'st-w'), av = el('span', 'dz-av', initials(w.name)), bx = el('div', 'st-wn'), nm = el('b', '', w.name); av.style.background = tintOf(w.id); row.appendChild(av);
-      if (CAT[w.category]) nm.appendChild(el('em', 'c-' + w.category, CAT[w.category])); bx.appendChild(nm); bx.appendChild(el('small', '', w.code + (w.place ? ' · ' + w.place : ''))); row.appendChild(bx);
-      if (w.punch) row.appendChild(thumb(w.punch, w.name + ' – IN ' + w.in, i < SHOW));
-      var t = el('div', 'st-wt'); t.appendChild(el('b', '', w.in || '– –')); t.appendChild(chip(w)); row.appendChild(t); wrap.appendChild(row);
+    var list = r.who.filter(function (w) { return w.state === 'on' || w.state === 'out' || w.state === 'check'; }), n = list.length;
+    var c = card('Signed in · ' + n, n > SHOW ? (Z.all ? 'Show less' : 'See all') : '', function () { Z.all = !Z.all; draw(); }), wrap = el('div', 'dz-scroll st-who' + (Z.all ? ' all' : ''));
+    (Z.all ? list : list.slice(0, SHOW)).forEach(function (w, i) { wrap.appendChild(person(w, i, w.place, chip(w))); });
+    c.appendChild(wrap); if (!n) c.appendChild(el('p', 'none', 'Nobody has signed in yet today.')); return c;
+  }
+  function notIn(r) {
+    var later = function (w) { return !!w.shift_at && w.shift_at > r.now; };
+    var all = r.who.filter(function (w) { return w.state === 'none' && w.mark !== 'leave'; }), due = all.filter(function (w) { return !later(w); });
+    var of = function (a) { return Z.notCat ? a.filter(function (w) { return w.category === Z.notCat; }) : a; };
+    var list = of(due).concat(of(all.filter(later))), n = list.length;
+    var c = card('Not signed in yet · ' + due.length, n > SHOW ? (Z.allNot ? 'Show less' : 'See all') : '', function () { Z.allNot = !Z.allNot; draw(); }); c.classList.add('st-not');
+    var tabs = el('div', 'rb-tabs st-ntabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Category');
+    [['', 'All ' + due.length]].concat(Object.keys(CAT).map(function (k) { return [k, CAT[k]]; })).forEach(function (x) {
+      var b = btn(Z.notCat === x[0] ? 'on' : '', x[1], function () { Z.notCat = x[0]; draw(); }); b.setAttribute('aria-pressed', Z.notCat === x[0] ? 'true' : 'false'); tabs.appendChild(b);
     });
-    c.appendChild(wrap); if (!n) c.appendChild(el('p', 'none', 'Nobody here yet.')); return c;
+    c.appendChild(tabs);
+    var wrap = el('div', 'dz-scroll st-who' + (Z.allNot ? ' all' : ''));
+    (Z.allNot ? list : list.slice(0, SHOW)).forEach(function (w, i) {
+      var ch = later(w) ? el('span', 'dz-chip s', 'Shift at ' + w.shift_at) : w.mark === 'absent' ? el('span', 'dz-chip r', 'Absent') : el('span', 'dz-chip r', 'Not signed in');
+      wrap.appendChild(person(w, i, w.shift_at ? 'shift ' + w.shift_at : '', ch));
+    });
+    c.appendChild(wrap);
+    if (!n) c.appendChild(el('p', 'none', Z.notCat ? 'Nobody of this category.' : 'Everybody of today has signed in.'));
+    return c;
   }
   function places(r) {
     var c = card('Work places', r.count.on ? r.count.on + ' on duty' : '', function () { Z.go('places'); }), max = Math.max.apply(null, r.places.map(function (p) { return p.on; }).concat([1]));

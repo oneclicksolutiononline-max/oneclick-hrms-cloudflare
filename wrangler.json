@@ -28,5 +28,8 @@
   "assets": {
     "directory": "public",
     "binding": "ASSETS"
+  },
+  "triggers": {
+    "crons": ["30 21 * * *"]
   }
 }

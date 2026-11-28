@@ -13,7 +13,7 @@
   function btn(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
   function inp(type, val, label) { var i = el('input'); i.type = type; if (val) i.value = val; i.setAttribute('aria-label', label); i.style.flex = '0 0 170px'; return i; }
   function sel(list, val, label) { var s = el('select'); s.setAttribute('aria-label', label); list.forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; x.selected = String(o[0]) === String(val || ''); s.appendChild(x); }); return s; }
-  function xlsxLib() { return new Promise(function (ok) { if (window.XLSX) return ok(true); var s = document.createElement('script'); s.src = '/vendor/xlsx-0.18.5.full.min.js'; s.onload = function () { ok(!!window.XLSX); }; s.onerror = function () { ok(false); }; document.head.appendChild(s); }); }
+  function xlsxLib() { return new Promise(function (ok) { if (window.XLSX) return ok(true); var s = document.createElement('script'); s.src = '/vendor/xlsx-0.20.3.full.min.js'; s.onload = function () { ok(!!window.XLSX); }; s.onerror = function () { ok(false); }; document.head.appendChild(s); }); }
   var fileName = function (r) { return r.name.replace(/[^A-Za-z0-9]+/g, '_').replace(/_+$/, '') + '_' + r.site + '_' + r.made_at.slice(0, 10); };
   function excel(r) {
     var head = r.cols.map(function (c) { return c.label; }), rows = r.rows.map(function (x) { return r.cols.map(function (c) { var v = x[c.key]; return v === undefined || v === null ? '' : v; }); });

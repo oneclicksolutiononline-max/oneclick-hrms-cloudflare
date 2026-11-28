@@ -22,7 +22,7 @@
     var root = $('p_ai'); root.textContent = '';
     api('aiStatus').then(function (st) {
       root.appendChild(note((st.on ? 'AI is ON – ' + st.provider + ' · ' + st.model : 'AI is OFF – the Super Admin switches it on in Vercel (HR_AI_ENABLED, HR_AI_PROVIDER, HR_AI_MODEL and the provider\'s key).') + (st.ready ? ' · This month: ' + usd(st.spent_usd) + (st.limit ? ' of USD ' + st.limit : '') : ' · The AI log is not set up yet (SQL step 19).') + '\n' + st.never, st.on ? 'ok' : 'warn'));
-      ask(root, st); checks(root); if (admin()) { papers(root, st); runs(root, st); }
+      ask(root, st); checks(root); if (window.HRCAN ? window.HRCAN('ai_read') : admin()) { papers(root, st); runs(root, st); }      // (20-11-2026) "Site HR access"
     }, function (e) { root.appendChild(el('p', 'none', e.message)); });
   }
   function ask(root, st) {

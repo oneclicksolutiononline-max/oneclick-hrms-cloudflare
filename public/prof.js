@@ -83,6 +83,7 @@
       document.addEventListener('keydown', key); s.appendChild(el('p', 'none', 'Opening…'));
     }
     var draw = function (r) {
+      if (into && into.leave) into.leave();      // (21-11-2026) what a tab of the page itself put here goes back to its place first
       P.data = r; s.textContent = ''; var e = r.employee, L = r.lists;
       if (into && into.live && !into.live()) return;      // he opened another person meanwhile
       if (into) into.data(r); else {
@@ -94,12 +95,15 @@
       var err = function (x) { er.textContent = x ? (x.message || String(x)) : ''; er.hidden = !x; };
       var all = r.defs.groups.map(function (g) { return { key: g.key, name: g.name, group: g }; }).concat(r.defs.rows.map(function (w) { return { key: w.key, name: w.name + (r.rows[w.key].length ? ' · ' + r.rows[w.key].length : ''), rows: w }; }));
       if (into) all.unshift({ key: 'overview', name: 'Overview' });
+      // (21-11-2026, asked: "ethe pratek employee sathi … konte policy lagu ahet … ani ethech documents cha ek option de") the page's own tabs
+      if (into && into.more) into.more.forEach(function (t) { all.push({ key: t.key, name: t.name, more: t }); });
       if (!all.some(function (t) { return t.key === P.tab; })) P.tab = all[0].key;
       // how many compulsory details of a tab are still missing (the names the server gave)
       var miss = r.complete.missing || [], left0 = function (t) { return t.group ? t.group.fields.filter(function (f) { return miss.indexOf(f.label) > -1; }).length : t.rows ? (miss.some(function (m) { return m.indexOf(t.rows.name) === 0; }) ? 1 : 0) : 0; };
       all.forEach(function (t) { var b = btn((into ? '' : 'tab') + (P.tab === t.key ? ' on' : ''), t.name, function () { P.tab = t.key; draw(P.data); }); if (into) { var n = left0(t); if (n) { var m = el('em', '', n); m.title = n + ' compulsory still missing'; b.appendChild(m); } b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', P.tab === t.key ? 'true' : 'false'); } tabs.appendChild(b); });
       if (into) { into.show(P.tab === 'overview'); s.appendChild(body); s.appendChild(er); if (P.tab === 'overview') return; } else { s.appendChild(tabs); s.appendChild(body); s.appendChild(er); }
       var cur = all.filter(function (t) { return t.key === P.tab; })[0], left = e.status === 'left';
+      if (cur.more) { cur.more.draw(body, e); return; }
       if (cur.group) {
         var vals = cur.key === 'secret' || cur.group.in === 'secret' ? r.secret : r.data, f = form(cur.group.fields, vals, L); body.appendChild(f.grid);
         if (cur.key === 'secret') body.appendChild(el('p', 'muted', r.masked ? 'The numbers are shown masked to you. A box you leave as it is keeps its number.' : 'These numbers are never in a list or an export.'));

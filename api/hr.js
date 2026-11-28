@@ -5,6 +5,7 @@
  * KRTA YAWA"): an employee added by mistake, while NOTHING hangs on him – empDelete. Every change is written in hr_audit with the old and the new value.
  * Phase 1 (12-11-2026): the masters (departments, designations), the Employee Master, transfer, exit, import. */
 'use strict';
+const PAYG = require('../lib/paygate');      // (27-11-2026) HR's subscription (the Portal's step 16)
 const { handler, readBody, send, sameSite, fail } = require('../lib/http');
 const { db, enc } = require('../lib/db');
 const ses = require('../lib/session');
@@ -20,7 +21,8 @@ const MONTH = require('../lib/act_month');      // (step 10) the month: verified
 const PAY = require('../lib/act_pay');      // (step 11) an employee's salary: proposed by the site's HR, approved by the HO HR
 const ROLL = require('../lib/act_payroll');      // (step 12) payroll: the month's pay, the settings, advances, a person's payslips
 const MORE = require('../lib/act_more');      // what comes up (papers, birthdays), a payslip to print, the bank list
-const power = require('../lib/powers');      // what the Super Admin left the HR Admin of a site
+const power = require('../lib/powers');      // what the HR Admin / HR User of a site may do ("Site HR access", 20-11-2026)
+const DOOR = require('../lib/door');      // (20-11-2026) the HO HR = the Super Admin in HR; the site HR's access read once
 const PROF = require('../lib/act_profile');      // (step 6) the full profile, the lists, what is compulsory
 const BOOK = require('../lib/act_rulebook');      // (step 13) the Rule Book: policies with dates, a site's own, a person's own
 const ASKS = require('../lib/act_asks');      // (step 13) what waits for verify / approve: overtime, comp-off, extra leave; the ledger
@@ -128,10 +130,14 @@ async function faceErase(s, e, why) {
 
 const ACT = {
   // the lists a page needs to begin
-  async init(s) { const m = await masters(); return Object.assign({ site: s.site, role: s.role, signin: s.role === 'super' || (s.role === 'admin' && !!(await power.of(s.site)).signin), ho: s.role !== 'self' && await require('../lib/act_month').isHo(s).catch(() => false), sites: (s.info && s.info.sites) || [], categories: R.CATS.map(k => ({ key: k, name: R.CAT_NAME[k] })), pages: PG.mine(s) }, m); },      // (19-11-2026) pages: an HR User's
+  async init(s) { const m = await masters(); return Object.assign({ site: s.site, role: s.role, signin: s.role === 'super' || !!((await power.mine(s)) || {}).signin, ho: s.role !== 'self' && await require('../lib/act_month').isHo(s).catch(() => false), ho_super: !!s.ho, can: s.role === 'admin' || s.role === 'user' ? await power.mine(s) : null,      // (20-11-2026) what he may do here ("Site HR access") – the HO HR works as the Super Admin
+      sites: (s.info && s.info.sites) || [], categories: R.CATS.map(k => ({ key: k, name: R.CAT_NAME[k] })), pages: PG.mine(s),
+      // (20-11-2026, his decision: "jithe jithe map ahe … te google mapch disayla haway") the Google Maps JS key for the web maps –
+      // ONLY from Vercel → Environment Variables (never in the repo). Empty = the map falls back to OpenStreetMap (Leaflet) as before.
+      maps: process.env.GOOGLE_MAPS_KEY || '' }, m); },      // (19-11-2026) pages: an HR User's
 
   async masterSave(s, x) {
-    needAdmin(s); const t = MAST[x.kind]; if (!t) throw fail(400, 'Unknown list.');
+    await power.need(s, 'masters'); const t = MAST[x.kind]; if (!t) throw fail(400, 'Unknown list.');
     const name = R.str(x.name, 60); if (name.length < 2) throw fail(400, 'Name: at least 2 letters.', 'name');
     const mid = id(x.id), same = ((await db('GET', t + '?select=id,name&name=ilike.' + enc(name.replace(/[%_*,()\\]/g, ' ')))) || []).find(r => r.name.toLowerCase() === name.toLowerCase() && r.id !== mid);
     if (same) throw fail(409, 'This name is already in the list.', 'name');
@@ -169,6 +175,7 @@ const ACT = {
 
   async empSave(s, x) {
     const empId = id(x.id);
+    await power.need(s, empId ? 'emp_edit' : 'emp_add');      // (20-11-2026) "Site HR access"
     const was = empId ? await one(s, empId) : null;
     const c = R.employee(x, undefined, was);
     if (c.errors.length) throw fail(400, c.errors.join(' '), 'check');
@@ -185,7 +192,7 @@ const ACT = {
     // employee of today is moved there from today (the HR Admin's – it is a transfer, the history keeps the old site)
     const site = R.str(x.site, 12).toUpperCase() || (was ? was.site : s.site);
     if (sitesOf(s).indexOf(site) < 0) throw fail(403, 'Site: choose a site where you have HR.', 'site');
-    if (was && site !== was.site) needAdmin(s);
+    if (was && site !== was.site) await power.need(s, 'emp_transfer');
     const code = codeTyped(x.code);      // typed: his code (changed, or given at once); empty: as it is / made by itself
     if (code && (!was || code !== was.code)) await codeFree(code, empId || '');
     if (was) {
@@ -214,7 +221,7 @@ const ACT = {
 
   // to another site of his sign-in, or another department / designation / reporting person, from a date – the history keeps the old
   async empTransfer(s, x) {
-    needAdmin(s); const e = await one(s, id(x.id)); if (e.status === 'left') throw fail(400, 'This employee has left.', 'left');
+    await power.need(s, 'emp_transfer'); const e = await one(s, id(x.id)); if (e.status === 'left') throw fail(400, 'This employee has left.', 'left');
     const site = R.str(x.site, 12).toUpperCase() || s.site; if (sitesOf(s).indexOf(site) < 0) throw fail(403, 'You can transfer only to a site where you have HR.', 'site');
     const from = R.date(x.from) || R.today(); if (from === null) throw fail(400, 'From: a date as DD-MM-YYYY.', 'from');
     const links = await checkLinks(s, x, e.id, e.reports_to), note = R.str(x.note, 200);
@@ -229,7 +236,7 @@ const ACT = {
   },
 
   async empExit(s, x) {
-    needAdmin(s); const e = await one(s, id(x.id)); if (e.status === 'left') throw fail(400, 'This employee has already left.', 'left');
+    await power.need(s, 'emp_exit'); const e = await one(s, id(x.id)); if (e.status === 'left') throw fail(400, 'This employee has already left.', 'left');
     const on = R.date(x.on); if (!on) throw fail(400, 'Relieving date: a date as DD-MM-YYYY.', 'on');
     if (e.joined_on && on < e.joined_on) throw fail(400, 'Relieving date: it is before the date he is active from (joining).', 'on');
     const reason = R.str(x.reason, 200); if (reason.length < 3) throw fail(400, 'Reason: please write the reason.', 'reason');
@@ -244,7 +251,7 @@ const ACT = {
    * reporting to him. Anybody else is RELIEVED (empExit) – his attendance and papers are never deleted. What he was is written in
    * the audit; his code is not given again by the counter. */
   async empDelete(s, x) {
-    needAdmin(s); const e = await one(s, id(x.id)), why = R.str(x.reason, 200); if (why.length < 3) throw fail(400, 'Reason: write why he is deleted.', 'reason');
+    await power.need(s, 'emp_delete'); const e = await one(s, id(x.id)), why = R.str(x.reason, 200); if (why.length < 3) throw fail(400, 'Reason: write why he is deleted.', 'reason');
     const q = 'employee_id=eq.' + e.id + '&limit=1', soft = p => p.catch(er => { if (er && er.code === 'notinstalled') return []; throw er; }), hangs = [];
     const [pun, ent, reg, dev, tri, doc, kyc, prf, prw, lvr, lva, rep, repH] = await Promise.all([soft(db('GET', 'hr_punches?select=id&' + q)), soft(db('GET', 'hr_day_entries?select=id&' + q)), soft(db('GET', 'hr_regularize?select=id&' + q)),
       soft(db('GET', 'hr_devices?select=id&' + q)), soft(db('GET', 'hr_device_tries?select=id&' + q)), soft(db('GET', 'hr_employee_docs?select=id&' + q)), soft(db('GET', 'hr_employee_private?select=employee_id&' + q)), soft(db('GET', 'hr_employee_profile?select=employee_id&' + q)), soft(db('GET', 'hr_employee_rows?select=id&' + q)), soft(db('GET', 'hr_leave_requests?select=id&' + q)), soft(db('GET', 'hr_leave_adjust?select=id&' + q)),
@@ -255,6 +262,8 @@ const ACT = {
     const [dev15, ins15, acc15, inv15, chk15, mgr15] = await Promise.all(['hr_doc_events?select=id&', 'hr_insurance?select=employee_id&', 'hr_cpolicy_accepts?select=id&', 'hr_invites?select=id&', 'hr_email_checks?select=id&'].map(t => soft(db('GET', t + q))).concat([soft(db('GET', 'hr_reporting?select=id&manager_id=eq.' + e.id + '&limit=1'))]));
     if ((dev15 || []).length) hangs.push('papers'); if ((ins15 || []).length) hangs.push('insurance'); if ((acc15 || []).length) hangs.push('policies accepted'); if ((inv15 || []).length || (chk15 || []).length) hangs.push('an onboarding / e-mail link');
     if ((mgr15 || []).length && hangs.indexOf('people reporting to him') < 0) hangs.push('people who reported to him');
+    // (20-11-2026, step 20) location tracking: his places (kept 30 days) or his days off
+    const [trk, trkOff] = await Promise.all([soft(db('GET', 'hr_track_points?select=id&' + q)), soft(db('GET', 'hr_track_off?select=id&' + q))]); if ((trk || []).length || (trkOff || []).length) hangs.push('location tracking');
     if (hangs.length) throw fail(409, 'This employee has ' + [...new Set(hangs)].join(', ') + ' – he cannot be deleted. Relieve him with his relieving date instead: his record stays.', 'inuse');
     const hist = (await db('GET', 'hr_employment?select=site,department_id,designation_id,valid_from,valid_to,note&employee_id=eq.' + e.id)) || [];
     for (const t of ['hr_place_people', 'hr_shift_people', 'hr_reporting', 'hr_doc_na']) await soft(db('DELETE', t + '?employee_id=eq.' + e.id, undefined, 'return=minimal'));
@@ -283,15 +292,16 @@ const ACT = {
     const e = await one(s, id(x.id)), [pv, dc] = await Promise.all([db('GET', 'hr_employee_private?select=*&employee_id=eq.' + e.id), db('GET', 'hr_employee_docs?select=' + ((await S15.ready()) ? 'kind,status' : 'kind') + '&employee_id=eq.' + e.id + '&active=is.true')]);
     const p = (pv || [])[0] || {}, docs = dc || [], missing = await S15.missingOf(e, docs);
     // (18-11-2026, Phase 1 – the audit's E6) the PAN too is whole only for the HR Admin / Super Admin; an HR User sees XXXXXX1234
-    return { personal: { aadhaar: isAdmin(s) ? (p.aadhaar || '') : '', aadhaar_mask: R.aadhaarMask(p.aadhaar), pan: isAdmin(s) ? (p.pan || '') : '', pan_mask: R.panMask(p.pan), mobile2: p.mobile2 || '', family_name: p.family_name || '', family_relation: p.family_relation || '', family_mobile: p.family_mobile || '',
+    return { personal: { aadhaar: power.has(s, 'secret') ? (p.aadhaar || '') : '', aadhaar_mask: R.aadhaarMask(p.aadhaar), pan: power.has(s, 'secret') ? (p.pan || '') : '', pan_mask: R.panMask(p.pan), mobile2: p.mobile2 || '', family_name: p.family_name || '', family_relation: p.family_relation || '', family_mobile: p.family_mobile || '',
       address_current: p.address_current || '', address_permanent: p.address_permanent || '' }, relations: R.REL, docsMissing: missing };
   },
   async privSave(s, x) {
+    await power.need(s, 'emp_private');      // (20-11-2026) "Site HR access"
     const e = await one(s, id(x.id)); if (e.status === 'left') throw fail(400, 'This employee has left – his details are not changed.', 'left');
     const was = ((await db('GET', 'hr_employee_private?select=*&employee_id=eq.' + e.id)) || [])[0] || null;
     // an HR User who left the Aadhaar box as it was (he sees only the mask): the number is kept
-    const src = Object.assign({}, x); if (!isAdmin(s) && was && (x.aadhaar === undefined || x.aadhaar === '' || /^X/i.test(String(x.aadhaar)))) src.aadhaar = was.aadhaar;
-    if (!isAdmin(s) && was && (x.pan === undefined || x.pan === '' || /^X{4}/i.test(String(x.pan)))) src.pan = was.pan;      // (Phase 1) the PAN box he sees masked: kept
+    const src = Object.assign({}, x); if (!power.has(s, 'secret') && was && (x.aadhaar === undefined || x.aadhaar === '' || /^X/i.test(String(x.aadhaar)))) src.aadhaar = was.aadhaar;
+    if (!power.has(s, 'secret') && was && (x.pan === undefined || x.pan === '' || /^X{4}/i.test(String(x.pan)))) src.pan = was.pan;      // (Phase 1) the PAN box he sees masked: kept
     const c = R.personal(src); if (c.errors.length) throw fail(400, c.errors.join(' '), 'check');
     for (const k of ['aadhaar', 'pan']) if (c.row[k]) { const o = ((await db('GET', 'hr_employee_private?select=employee_id&' + k + '=eq.' + enc(c.row[k]) + '&employee_id=neq.' + e.id)) || [])[0]; if (o) { const oe = ((await db('GET', 'hr_employees?select=code&id=eq.' + o.employee_id)) || [])[0]; throw fail(409, (k === 'aadhaar' ? 'This Aadhaar' : 'This PAN') + ' already belongs to employee ' + (oe ? oe.code : '') + '.', k); } }
     const row = Object.assign({ employee_id: e.id, updated_by: s.email, updated_at: new Date().toISOString() }, c.row);
@@ -310,10 +320,11 @@ const ACT = {
     const e = await one(s, id(x.id)), rows = (await db('GET', 'hr_employee_docs?select=id,kind,title,number,expires_on,mime,bytes,active,removed_by,removed_at,removed_reason,created_by,created_at' + (r15 ? ',status,issued_on,verified_by,verified_at,verify_note,replaces' : '') + '&employee_id=eq.' + e.id + '&order=created_at.desc')) || [];
     const na = r15 ? (await db('GET', 'hr_doc_na?select=kind,reason,by,at&active=is.true&employee_id=eq.' + e.id)) || [] : [];
     const needs = (await S15.needsOf([e.id]))[e.id];
-    return { kinds: R.DOCS.map(d => ({ key: d.key, name: d.name, pay: !!d.pay, restricted: !!d.restricted, expires: !!d.expires, needed: R.docNeeded(d, e.category, { drives: needs.drives }) })), docs: rows.map(r => Object.assign(r, { canOpen: r.active && (isAdmin(s) || !adminDoc(r.kind)) })),
+    return { kinds: R.DOCS.map(d => ({ key: d.key, name: d.name, pay: !!d.pay, restricted: !!d.restricted, expires: !!d.expires, needed: R.docNeeded(d, e.category, { drives: needs.drives }) })), docs: rows.map(r => Object.assign(r, { canOpen: r.active && (power.has(s, 'secret') || !adminDoc(r.kind)) })),
       docsMissing: await S15.missingOf(e, rows.filter(r => r.active)), na: na, drives: needs.drives, verify: r15, maxMb: R.DOC_MAX / 1048576 };
   },
   async docUploadUrl(s, x) {
+    if (s.role !== 'self') await power.need(s, 'doc_upload');      // (20-11-2026) "Site HR access" ("My HR" for his own: as before)
     const e = await one(s, id(x.id)); if (e.status === 'left') throw fail(400, 'This employee has left.', 'left');
     if (!R.docKind(x.kind)) throw fail(400, 'Choose what kind of paper this is.', 'kind');
     const ext = R.DOC_TYPES[String(x.type || '')], bytes = Number(x.bytes);
@@ -323,6 +334,7 @@ const ACT = {
     return { path: path, url: await store.uploadUrl(path), type: String(x.type) };
   },
   async docAdd(s, x) {
+    if (s.role !== 'self') await power.need(s, 'doc_upload');
     const e = await one(s, id(x.id)), k = R.docKind(x.kind); if (!k) throw fail(400, 'Choose what kind of paper this is.', 'kind');
     const path = String(x.path || ''); if (!new RegExp('^' + e.id + '/[0-9a-f]{24}\\.(jpg|png|webp|pdf)$').test(path)) throw fail(400, 'This file does not belong to this employee.', 'path');
     const mime = Object.keys(R.DOC_TYPES).filter(t => R.DOC_TYPES[t] === path.split('.').pop())[0], bytes = Number(x.bytes);
@@ -361,7 +373,7 @@ const ACT = {
   async docLink(s, x) {
     const d = ((await db('GET', 'hr_employee_docs?select=id,employee_id,kind,path,active&id=eq.' + id(x.doc))) || [])[0]; if (!d || !d.active) throw fail(404, 'This paper was not found.', 'notfound');
     const e = await one(s, d.employee_id);
-    if (adminDoc(d.kind) && !isAdmin(s)) throw fail(403, (R.docKind(d.kind) || {}).pay ? 'Only the HR Admin or the Super Admin opens the pay papers (bank passbook, salary slip).' : 'Only the HR Admin or the Super Admin opens this paper.', 'role');
+    if (adminDoc(d.kind) && !power.has(s, 'secret')) throw fail(403, (R.docKind(d.kind) || {}).pay ? 'Only the HR Admin or the Super Admin opens the pay papers (bank passbook, salary slip).' : 'Only the HR Admin or the Super Admin opens this paper.', 'role');
     const url = await store.link(d.path, 300); if (!url) throw fail(404, 'The file of this paper was not found.', 'notfound');
     await audit(s.site, s.email, 'Paper opened', e.code, { kind: d.kind, doc: d.id });
     return { url: url };
@@ -378,8 +390,27 @@ const ACT = {
     const got = await store.links(Object.keys(first).map(k => first[k]), 600), photos = {}; Object.keys(first).forEach(k => { if (got[first[k]]) photos[k] = got[first[k]]; });
     return { photos: photos };
   },
+  /* (21-11-2026, his decision: "document upload hot aahet te verification and approval sathi jatat – as nko; upload kel koni pn tr te
+   * upload hoil, edit delete change as option astil"; "delete mhanje yaditun jail, user la parat te nahi disnar, tya thikani new add
+   * krta yeil"; "employee pn swata update kru shakel"; "adhi reject zalel parat jodayla sang") A PAPER IS THERE WHEN IT IS ATTACHED –
+   * nothing waits to be verified or approved any more. On a paper: EDIT (its number and dates – here), CHANGE (a new file in its
+   * place – docAdd with "replaces"), DELETE (docRemove: it leaves the list and stays in the record, as always). A paper rejected
+   * before this day still asks for a new one. { doc, number, issued_on, expires_on } */
+  async docEdit(s, x) {
+    if (s.role !== 'self') await power.need(s, 'doc_upload');
+    const d = ((await db('GET', 'hr_employee_docs?select=*&id=eq.' + id(x.doc))) || [])[0]; if (!d || !d.active) throw fail(404, 'This paper was not found.', 'notfound');
+    const e = await one(s, d.employee_id); if (e.status === 'left') throw fail(400, 'This employee has left.', 'left');
+    const k = R.docKind(d.kind) || {}, exp = k.expires ? R.date(x.expires_on) : (d.expires_on ? String(d.expires_on).slice(0, 10) : ''); if (exp === null) throw fail(400, 'Valid up to: a date as DD-MM-YYYY.', 'expires_on');
+    const patch = { number: R.str(x.number, 40).toUpperCase(), expires_on: exp || null };
+    if ('issued_on' in d) { const iss = R.date(x.issued_on); if (iss === null) throw fail(400, 'Issued on: a date as DD-MM-YYYY.', 'issued_on'); if (iss && iss > R.today()) throw fail(400, 'Issued on: it is in the future.', 'issued_on'); if (iss && exp && exp < iss) throw fail(400, 'Valid up to: it is before the day it was issued.', 'expires_on'); patch.issued_on = iss || null; }
+    const day = v => (v ? String(v).slice(0, 10) : ''), what = []; if ((d.number || '') !== patch.number) what.push('number'); if (day(d.expires_on) !== day(patch.expires_on)) what.push('valid up to'); if ('issued_on' in patch && day(d.issued_on) !== day(patch.issued_on)) what.push('issued on');
+    if (!what.length) return { ok: true, changed: [] };
+    await db('PATCH', 'hr_employee_docs?id=eq.' + d.id + '&active=is.true', patch, 'return=minimal');
+    await audit(s.site, s.email, 'Paper changed', e.code, Object.assign({ kind: d.kind, doc: d.id, changed: what }, s.role === 'self' ? { self: true } : {}));      // (which details – never the number itself)
+    return { ok: true, changed: what };
+  },
   async docRemove(s, x) {
-    needAdmin(s); const d = ((await db('GET', 'hr_employee_docs?select=id,employee_id,kind,active&id=eq.' + id(x.doc))) || [])[0]; if (!d || !d.active) throw fail(404, 'This paper was not found.', 'notfound');
+    await power.need(s, 'doc_remove'); const d = ((await db('GET', 'hr_employee_docs?select=id,employee_id,kind,active&id=eq.' + id(x.doc))) || [])[0]; if (!d || !d.active) throw fail(404, 'This paper was not found.', 'notfound');
     const e = await one(s, d.employee_id), reason = R.str(x.reason, 200); if (reason.length < 3) throw fail(400, 'Reason: please write why it is removed.', 'reason');
     await db('PATCH', 'hr_employee_docs?id=eq.' + d.id, { active: false, removed_by: s.email, removed_at: new Date().toISOString(), removed_reason: reason }, 'return=minimal');
     await audit(s.site, s.email, 'Paper removed', e.code, { kind: d.kind, doc: d.id, reason: reason });
@@ -399,7 +430,7 @@ const ACT = {
   /* What the Portal answered is kept: the USER ID of an employee who signs in with his mobile number only (<number>@mobile.id) –
    * "My HR" finds him by it. An employee with an e-mail is found by his e-mail: nothing is kept for him. HR Admin / Super Admin. */
   async signinLinked(s, x) {
-    needAdmin(s); const list = (Array.isArray(x.rows) ? x.rows : []).slice(0, 100), done = [];
+    await power.need(s, 'signin_link'); const list = (Array.isArray(x.rows) ? x.rows : []).slice(0, 100), done = [];
     for (const r of list) {
       const pid = R.str(r.portal, 60).toLowerCase(), eid = id(r.id); if (!eid || !/^[6-9]\d{9}@mobile\.id$/.test(pid)) continue;
       const e = ((await db('GET', 'hr_employees?select=id,code,email,portal_email&id=eq.' + eid + '&site=eq.' + enc(s.site))) || [])[0]; if (!e || e.portal_email === pid) continue;
@@ -414,6 +445,7 @@ const ACT = {
    * without DOB / e-mail / mobile is saved as INCOMPLETE; a mobile number or e-mail that an employee already has (or that is twice
    * in the file) is refused. check: 1 = only look, save nothing. At most 1000 rows in one go. */
   async empImport(s, x) {
+    await power.need(s, 'emp_import');      // (20-11-2026) "Site HR access"
     const list = Array.isArray(x.rows) ? x.rows : []; if (!list.length) throw fail(400, 'The file has no rows.', 'rows'); if (list.length > 1000) throw fail(400, 'At most 1000 rows in one file – split it.', 'rows');
     const out = [], good = [], seenM = {}, seenE = {};
     const parsed = list.map((r, i) => Object.assign(R.employee(r), { line: i + 2, src: r }));
@@ -455,7 +487,27 @@ const ONB = require('../lib/act_onboard')({ newCodes: newCodes, taken: taken });
 Object.keys(ONB.ACT).forEach(k => { if (ACT[k]) throw new Error('action twice: ' + k); ACT[k] = ONB.ACT[k]; });
 const MINE = require('../lib/act_self')(ACT);
 Object.keys(MINE.ACT).forEach(k => { if (ACT[k]) throw new Error('action twice: ' + k); ACT[k] = MINE.ACT[k]; });
-const SELF = ATT.SELF.concat(MUS.SELF, LEAVE.SELF, MINE.SELF, ROLL.SELF, LFILES.SELF, CPOL.SELF, DRULE.SELF, NOTE.SELF, REPS.SELF);
+// (20-11-2026, step 20) location tracking: the phone sends where he is between IN and OUT; the office sees Live / a day / Settings
+const TRACK = require('../lib/act_track');
+Object.keys(TRACK.ACT).forEach(k => { if (ACT[k]) throw new Error('action twice: ' + k); ACT[k] = TRACK.ACT[k]; });
+// (20-11-2026) the documents gate: before anything else, a new employee uploads his five papers (Aadhaar, PAN, Bank, Licence,
+// Education); the app waits until he submits. His own "My HR" actions – myGate / myDocNa / myDocDelete.
+const GATE = require('../lib/act_docgate')();
+Object.keys(GATE.ACT).forEach(k => { if (ACT[k]) throw new Error('action twice: ' + k); ACT[k] = GATE.ACT[k]; });
+// (21-11-2026, step 21) who verifies / approves person by person, step by step; a punch from outside a work place; Approvals
+const FLOWS = require('../lib/act_flows');
+Object.keys(FLOWS.ACT).forEach(k => { if (ACT[k]) throw new Error('action twice: ' + k); ACT[k] = FLOWS.ACT[k]; });
+// (21-11-2026, step 21) Our team (every site's people, birthdays) and a transfer the new site accepts
+const TEAM = require('../lib/act_team');
+Object.keys(TEAM.ACT).forEach(k => { if (ACT[k]) throw new Error('action twice: ' + k); ACT[k] = TEAM.ACT[k]; });
+// (21-11-2026, step 21) a new employee sent for verification: draft → the site's steps → made with his code when the last step approved
+const NEWEMP = require('../lib/act_newemp')({ newCodes: newCodes, taken: taken });
+Object.keys(NEWEMP.ACT).forEach(k => { if (ACT[k]) throw new Error('action twice: ' + k); ACT[k] = NEWEMP.ACT[k]; });
+FLOWS.HOOKS.new_employee = NEWEMP.finish;
+// (23-11-2026, his decision: "falcon … hr madhe jodaych"; pictures N6–N8) FALCON, the site mess: a pass for the person himself, his Mess card
+const FALCON = require('../lib/act_falcon');
+Object.keys(FALCON.ACT).forEach(k => { if (ACT[k]) throw new Error('action twice: ' + k); ACT[k] = FALCON.ACT[k]; });
+const SELF = ATT.SELF.concat(MUS.SELF, LEAVE.SELF, MINE.SELF, ROLL.SELF, LFILES.SELF, CPOL.SELF, DRULE.SELF, NOTE.SELF, REPS.SELF, TRACK.SELF, GATE.SELF, FLOWS.SELF, TEAM.SELF, FALCON.SELF);
 module.exports = handler(async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only.' });
   sameSite(req);
@@ -463,9 +515,12 @@ module.exports = handler(async (req, res) => {
   if (!fn) return send(res, 400, { error: 'Unknown action.' });
   // (14-11-2026) "All sites": the request names the site it is for – one of HIS sites, with his role there (lib/session.js as)
   // (step 15) the page's own address – an onboarding / e-mail link is made only for it
-  const s = Object.assign({}, ses.as(await ses.need(req), x.as_site), { origin: String(req.headers.origin || '') }), att = Object.prototype.hasOwnProperty.call(ATT.ACT, String(x.action));
+  // (20-11-2026) the HO HR works as the Super Admin; what this site's HR Admin / HR User may do is read once (lib/door.js)
+  const s = await DOOR.prepare(Object.assign({}, ses.as(await ses.need(req), x.as_site), { origin: String(req.headers.origin || '') })), att = Object.prototype.hasOwnProperty.call(ATT.ACT, String(x.action));
   const mus = Object.prototype.hasOwnProperty.call(MUS.ACT, String(x.action)) || Object.prototype.hasOwnProperty.call(DASH.ACT, String(x.action));
   // "My HR" (an employee for himself): only his own attendance – nothing of the HR office's pages
+  // (27-11-2026, the Portal's step 16) HR's subscription not paid and the grace days over: nothing is done here – the page / app shows "Pay"
+  PAYG.guard(s);
   if (s.role === 'self' && SELF.indexOf(String(x.action)) < 0) throw fail(403, 'This is for the HR office only.', 'role');
   // (step 16) the seven-day document rule: a person held by it uses only his papers, his policies and his own record (off by default)
   await DR.guard(s, x.action, ATT.me);

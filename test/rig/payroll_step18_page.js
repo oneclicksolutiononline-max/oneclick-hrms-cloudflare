@@ -22,7 +22,7 @@ const { db } = require('../../lib/db'), { ACT } = require('../../api/hr'), D = r
   try {
     await new Promise(r => setTimeout(r, 1200));
     const ctx = await b.newContext({ viewport: { width: 1440, height: 950 } }); await ctx.addCookies([{ name: 'rcl_hr', value: await sign('super'), domain: 'localhost', path: '/' }]); const p = await ctx.newPage(); p.on('pageerror', x => errs.push(x.message));
-    await p.route('**/vendor/xlsx-0.18.5.full.min.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync('/home/claude/rclerp/public/vendor/xlsx-0.18.5.full.min.js') }));      // on live the ERP's own address serves it
+    await p.route('**/vendor/xlsx-0.20.3.full.min.js', r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync('/home/claude/rclerp/public/vendor/xlsx-0.20.3.full.min.js') }));      // on live the ERP's own address serves it
     await p.goto('http://localhost:3066/#page=payroll'); await p.waitForSelector('#p_roll button:has-text("Structures")', { timeout: 20000 });
     ok((await p.locator('#p_roll > .tools').first().locator('button').allInnerTexts()).join('|') === 'Pay sheet|Release & payment|Registers|Compare|Advances|Full & final|Structures|PF · ESIC · PT', 'the eight parts of the payroll page');
     // the settings: the new numbers and their source

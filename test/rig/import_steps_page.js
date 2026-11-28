@@ -19,7 +19,7 @@ const py = (code, file) => execFileSync('python3', ['-I', '-c', code, file], { e
   try {
     await new Promise(r => setTimeout(r, 1200));
     const ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, acceptDownloads: true }); await ctx.addCookies([{ name: 'rcl_hr', value: t, domain: 'localhost', path: '/' }]); const p = await ctx.newPage(); p.on('pageerror', x => errs.push(x.message));
-    for (const f of ['xlsx-0.18.5.full.min.js', 'exceljs-4.4.0.min.js']) await p.route('**/vendor/' + f, r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(VENDOR + f) }));      // on live the ERP's own address serves them
+    for (const f of ['xlsx-0.20.3.full.min.js', 'exceljs-4.4.0.min.js']) await p.route('**/vendor/' + f, r => r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(VENDOR + f) }));      // on live the ERP's own address serves them
     await p.goto('http://localhost:3071/#page=employees'); await p.waitForSelector('#b_imp', { timeout: 20000 }); await p.click('#b_imp'); await p.waitForSelector('#i_steps:not([hidden]) .imp-step');
     ok((await p.locator('#i_steps .imp-step').count()) === 5, 'five steps for the HR Admin (Pay included)');
     await p.screenshot({ path: shots + '/IS_dialog.png' });

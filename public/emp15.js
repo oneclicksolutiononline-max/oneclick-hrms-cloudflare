@@ -17,8 +17,9 @@
   function inp(type, val, ph) { var i = el('input'); i.type = type || 'text'; if (val !== undefined && val !== null) i.value = val; if (ph) i.placeholder = ph; i.autocomplete = 'off'; return i; }
   function sel(list, val) { var s = el('select'); list.forEach(function (o) { var x = el('option', '', o[1]); x.value = o[0]; s.appendChild(x); }); if (val !== undefined) s.value = val; return s; }
   var base = function () { return location.origin + location.pathname.replace(/[^/]*$/, ''); };
-  var V = { me: null, init: null, page: '', which: 'waiting', ticked: {} };
+  var V = { me: null, init: null, page: '', which: 'expiring', ticked: {} };      // (21-11-2026) nothing waits to be verified: the page opens on what runs out
   var isAdmin = function () { return V.me && (V.me.user.role === 'admin' || V.me.user.role === 'super'); };
+  var can = function (k) { return window.HRCAN ? window.HRCAN(k) : isAdmin(); };      // (20-11-2026) "Site HR access" (hr.js)
   var CAT = [['staff', 'Staff'], ['operator', 'Operator'], ['driver', 'Driver'], ['labour', 'Labour']];
   var INV_ST = { sent: 'Sent', in_progress: 'Being filled', submitted: 'Submitted – to check', under_verification: 'Being checked', rejected: 'Rejected', approved: 'Approved – employee added', active: 'Active', cancelled: 'Cancelled', expired: 'Expired' };
   var stCls = function (s) { return s === 'approved' || s === 'active' || s === 'verified' ? 's-active' : s === 'rejected' || s === 'cancelled' || s === 'expired' ? 's-pending' : 's-incomplete'; };
@@ -81,7 +82,7 @@
       if (!ul.childNodes.length) ul.appendChild(el('li', 'muted', 'None.')); c.appendChild(ul);
       c.appendChild(el('h4', '', 'Policies accepted')); var pl = el('ul', 'hist'); (r.accepts || []).forEach(function (a) { pl.appendChild(el('li', '', 'version ' + a.version_id + ' · ' + when(a.at))); }); if (!pl.childNodes.length) pl.appendChild(el('li', 'muted', 'None.')); c.appendChild(pl);
       if (['submitted', 'under_verification'].indexOf(inv.status) > -1) {
-        if (isAdmin()) {
+        if (can('join_approve')) {
           var why = inp('text', '', 'what is wrong / needed (for Send back and Reject)'); why.style.width = '100%'; c.appendChild(field('Reason', why));
           var acts = el('div', 'acts'); acts.style.justifyContent = 'flex-start';
           var dec = function (o, label) { return btn(o.ok ? 'pri' : o.back ? 'sec' : 'danger', label, function (ev) { var b = ev.target; busy(b, true); api('invDecide', Object.assign({ id: id, reason: why.value }, o)).then(function (x) { busy(b, false); toast(o.ok ? 'Approved – ' + x.employee.code + ' added' + (x.bank && x.bank.waiting ? '; his bank details wait for their approval' : '') + '.' : o.back ? 'Sent back to him.' : 'Rejected.'); if (o.ok && x.employee && window.HR && window.HR.signin) window.HR.signin([x.employee]); review(id); }, function (er) { busy(b, false); fail(er); }); }); };
@@ -92,26 +93,79 @@
     }, function (e) { readyNote(root, e); });
   }
 
+  /* ───────────── EMPLOYEE DOCUMENTS (21-11-2026, asked: "main menu madhe pn employee document asa ek option banaw – yat employee che
+   * sagle document as distil, kay upload keley kay nahi kel te samjel, search krta yetil"; his picture approved) ─────────────
+   * Every employee of the site, a line each: every kind of paper as a mark (verified · attached, to verify · missing · rejected ·
+   * running out · not needed for him), how many are missing. The five counts at the top choose who is shown; search by name, code,
+   * mobile, designation, department – or a paper's number (4 letters or more: only WHO has it is answered); category, department and
+   * "a paper missing" narrow it. A line or a mark opens his page on "Documents" (attach · change · remove · with AI). Excel. */
+  var DB = { q: '', show: 'all', cat: '', dep: '', kind: '', data: null, hits: null, seq: 0, open: '' };
+  var DB_MARK = { ok: ['✓', 'Attached'], wait: ['✓', 'Attached'], miss: ['✕', 'Missing'], rej: ['!', 'Rejected – attach again'], out: ['⏱', 'Running out or run out'], na: ['–', 'Not needed for him'] };
+  function empdocs() {
+    var root = $('p_15'); root.textContent = ''; root.appendChild(el('p', 'none', 'Reading…'));
+    var load = function () { api('docsBoard', {}).then(function (r) { if (V.page !== 'empdocs') return; DB.data = r; draw(); }, function (e) { readyNote(root, e); }); };
+    var xls = btn('dz-pill', 'Export (Excel)', function () { exportDocs(xls); }), again = btn('dz-pill', 'Refresh', load);
+    if (window.HRHEAD) window.HRHEAD.set('Documents', 'Every employee of this site with his papers: whose came, which came, which are still missing. "View" opens his papers – view, download, attach, change.', [again, xls]);
+    var shown = function () { var r = DB.data, q = DB.q.trim().toLowerCase(), hits = DB.hits; return r.rows.filter(function (e) {
+      if (DB.show === 'complete' && (e.missing || e.waiting || e.rejected || e.running_out)) return false; if (DB.show === 'missing' && !e.missing) return false; if (DB.show === 'waiting' && !e.waiting) return false; if (DB.show === 'rejected' && !(e.rejected || e.running_out)) return false;
+      if (DB.cat && e.category !== DB.cat) return false; if (DB.dep && e.department !== DB.dep) return false; if (DB.kind && e.cells[DB.kind] !== 'miss') return false;
+      if (!q) return true; var t = (e.name + ' ' + e.code + ' ' + e.mobile + ' ' + e.designation + ' ' + e.department).toLowerCase(); return q.split(/\s+/).every(function (w) { return t.indexOf(w) > -1; }) || !!(hits && hits[e.id]); }); };
+    DB.shown = function () { return DB.data ? shown() : []; };
+    function draw() {
+      var r = DB.data, c = r.counts; root.textContent = '';
+      var tiles = el('div', 'ed-tiles'); [['all', c.people, 'Employees', ''], ['complete', c.complete, 'All papers complete', 'g'], ['missing', c.missing, 'Something missing', 'r'], ['rejected', c.rejected, 'To attach again / running out', 'a']].forEach(function (t) {
+        var b = el('button', 'ed-tile' + (DB.show === t[0] ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', DB.show === t[0] ? 'true' : 'false'); b.appendChild(el('b', t[3], t[1])); b.appendChild(el('small', '', t[2])); b.onclick = function () { DB.show = t[0]; draw(); }; tiles.appendChild(b); }); root.appendChild(tiles);
+      var tools = el('div', 'tools'), q = inp('search', DB.q, 'Search name, code, mobile, designation – or a paper\'s number'); q.setAttribute('aria-label', 'Search'); q.style.flex = '1 1 320px'; tools.appendChild(q);
+      var cat = sel([['', 'All categories']].concat(CAT), DB.cat); cat.setAttribute('aria-label', 'Category'); cat.onchange = function () { DB.cat = cat.value; rows(); }; tools.appendChild(cat);
+      var deps = []; r.rows.forEach(function (e) { if (e.department && deps.indexOf(e.department) < 0) deps.push(e.department); }); deps.sort();
+      var dep = sel([['', 'All departments']].concat(deps.map(function (d) { return [d, d]; })), DB.dep); dep.setAttribute('aria-label', 'Department'); dep.onchange = function () { DB.dep = dep.value; rows(); }; tools.appendChild(dep);
+      var kind = sel([['', 'Missing paper: any']].concat(r.kinds.map(function (k) { return [k.key, 'Missing: ' + k.name]; })), DB.kind); kind.setAttribute('aria-label', 'A paper that is missing'); kind.onchange = function () { DB.kind = kind.value; rows(); }; tools.appendChild(kind); root.appendChild(tools);
+      var box = el('div', 'box ed-box'), T = table(['Employee'].concat(r.kinds.map(function (k) { return k.name; })).concat(['Status', ''])); box.appendChild(T.t); root.appendChild(box);
+      Array.prototype.forEach.call(T.t.querySelectorAll('th'), function (th, i) { if (i > 0 && i <= r.kinds.length) th.className = 'ed-k'; });
+      var none = el('p', 'none', 'Nobody found.'), sum = el('p', 'muted'); root.appendChild(none); root.appendChild(sum);
+      var lg = el('p', 'ed-legend'); ['ok', 'miss', 'rej', 'out', 'na'].forEach(function (k) { var s = el('span'); s.appendChild(el('i', 'ed-m ' + k, DB_MARK[k][0])); s.appendChild(document.createTextNode(' ' + DB_MARK[k][1])); lg.appendChild(s); }); root.appendChild(lg);
+      root.appendChild(el('p', 'muted', 'Press "View" (or the employee): his papers open right under his line – view / download, attach, read with AI, edit, change, delete.'));
+      function rows() { var list = shown(); if (window.HR && window.HR.docsOut) window.HR.docsOut(); T.b.textContent = ''; var cols = r.kinds.length + 3;
+        list.slice(0, 500).forEach(function (e) { var tr = el('tr'), open = function () { if (DB.open === e.id) { DB.open = ''; if (window.HR && window.HR.docsOut) window.HR.docsOut(); load(); return; } DB.open = e.id; rows(); }; tr.onclick = open; if (DB.open === e.id) tr.className = 'ed-on'; tr.tabIndex = 0; tr.onkeydown = function (ev) { if (ev.key === 'Enter') open(); };
+          var nm = el('td', 'nm'), bx = el('div'); bx.appendChild(el('b', '', e.name)); bx.appendChild(el('small', '', [e.code, (CAT.filter(function (x) { return x[0] === e.category; })[0] || [])[1], e.designation].filter(Boolean).join(' · '))); nm.appendChild(bx); tr.appendChild(nm);
+          r.kinds.forEach(function (k) { var st = e.cells[k.key] || 'na', td = el('td', 'ed-k'), m = el('i', 'ed-m ' + st, DB_MARK[st][0]); m.title = k.name + ': ' + DB_MARK[st][1]; m.setAttribute('aria-label', k.name + ': ' + DB_MARK[st][1]); td.appendChild(m); tr.appendChild(td); });
+          var s = el('td'), bits = []; if (e.missing) bits.push(['s-left', e.missing + ' missing']); if (e.rejected) bits.push(['s-left', e.rejected + ' rejected']); if (e.waiting) bits.push(['s-incomplete', e.waiting + ' to verify']); if (e.running_out) bits.push(['s-incomplete', e.running_out + ' running out']); if (!bits.length) bits.push(['s-active', 'Complete']);
+          bits.forEach(function (x) { var p = el('span', 'st ' + x[0], x[1]); p.style.marginRight = '4px'; s.appendChild(p); }); tr.appendChild(s);
+          var vw = el('td', 'ed-v'); vw.appendChild(btn(DB.open === e.id ? 'sm' : 'sm ghost', DB.open === e.id ? 'Close' : 'View', function (ev) { ev.stopPropagation(); open(); })); tr.appendChild(vw); T.b.appendChild(tr);
+          if (DB.open === e.id) { var xr = el('tr', 'ed-in'), xc = el('td'), xb = el('div', 'ed-inb'), bar = el('div', 'ed-inh'); xc.colSpan = cols; bar.appendChild(el('b', '', e.name + ' (' + e.code + ') – documents')); bar.appendChild(btn('sm ghost', 'Open his page', function () { if (window.HR && window.HR.emp) window.HR.emp(e.id); })); xc.appendChild(bar); xc.appendChild(xb); xr.appendChild(xc); xr.onclick = function (ev) { ev.stopPropagation(); }; T.b.appendChild(xr); if (window.HR && window.HR.docsIn) window.HR.docsIn(e, xb); } });
+        none.hidden = list.length > 0; box.hidden = !list.length; sum.textContent = list.length ? list.length + ' of ' + r.rows.length + (r.rows.length === 1 ? ' employee' : ' employees') + (list.length > 500 ? ' – the first 500 are shown; search to narrow it' : '') : ''; }
+      var t = 0; q.oninput = function () { DB.q = q.value; DB.hits = null; rows(); clearTimeout(t); var w = q.value.trim(), n = ++DB.seq; if (w.length < 4 || /\s/.test(w)) return;
+        t = setTimeout(function () { api('docsBoard', { number: w }).then(function (x) { if (n !== DB.seq) return; var h = {}; (x.hits || []).forEach(function (i) { h[i] = 1; }); DB.hits = h; rows(); }, function () { /* the names are searched anyway */ }); }, 400); };
+      rows();
+    }
+    function exportDocs(b) { if (!DB.data) return; busy(b, true); var lib = window.XLSX ? Promise.resolve(true) : new Promise(function (ok) { var s = document.createElement('script'); s.src = '/vendor/xlsx-0.20.3.full.min.js'; s.onload = function () { ok(!!window.XLSX); }; s.onerror = function () { ok(false); }; document.head.appendChild(s); });
+      lib.then(function (ok) { busy(b, false); if (!ok) { toast('The Excel part could not be loaded – try again.', true); return; } var r = DB.data, W = { ok: 'Attached', wait: 'Attached', miss: 'MISSING', rej: 'Rejected - attach again', out: 'Running out', na: '-' };
+        var aoa = [['Code', 'Name', 'Category', 'Designation', 'Department'].concat(r.kinds.map(function (k) { return k.name; })).concat(['Missing', 'Rejected'])].concat(shown().map(function (e) { return [e.code, e.name, e.category, e.designation, e.department].concat(r.kinds.map(function (k) { return W[e.cells[k.key] || 'na']; })).concat([e.missing, e.rejected]); }));
+        var ws = window.XLSX.utils.aoa_to_sheet(aoa), wb = window.XLSX.utils.book_new(); ws['!cols'] = [{ wch: 10 }, { wch: 26 }, { wch: 10 }, { wch: 20 }, { wch: 20 }].concat(r.kinds.map(function () { return { wch: 14 }; })); window.XLSX.utils.book_append_sheet(wb, ws, 'Employee documents');
+        var a = el('a'); a.href = URL.createObjectURL(new Blob([window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = 'Employee_documents_' + r.today + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast('Exported – ' + (aoa.length - 1) + ' employees.'); }); }
+    load();
+  }
+
   /* ───────────── THE PAPERS TO VERIFY ───────────── */
   var DOC_ST = { submitted: 'Submitted', under_verification: 'Under verification', verified: 'Verified', rejected: 'Rejected' };
   function papers() {
     var root = $('p_15'); root.textContent = ''; root.appendChild(el('p', 'none', 'Reading…')); V.ticked = {};
-    var chips = el('div', 'tools'); [['waiting', 'To verify'], ['expiring', 'Running out (30 days)'], ['verified', 'Verified'], ['rejected', 'Rejected'], ['seven', 'Seven-day rule']].forEach(function (w) { var b = btn(V.which === w[0] ? 'sm' : 'sm ghost', w[1], function () { V.which = w[0]; papers(); }); if (V.which === w[0]) b.setAttribute('aria-pressed', 'true'); chips.appendChild(b); });
-    if (window.HRHEAD) window.HRHEAD.set('Papers to verify', 'Every paper attached on this site – the HR Admin looks at it and marks it verified or rejected (never his own).', []);
+    var chips = el('div', 'tools'); [['expiring', 'Running out (30 days)'], ['rejected', 'Rejected before – to attach again'], ['seven', 'Seven-day rule']].forEach(function (w) { var b = btn(V.which === w[0] ? 'sm' : 'sm ghost', w[1], function () { V.which = w[0]; papers(); }); if (V.which === w[0]) b.setAttribute('aria-pressed', 'true'); chips.appendChild(b); });
+    if (window.HRHEAD) window.HRHEAD.set('Papers – running out, 7-day rule', 'A paper is there when it is attached – nothing waits to be verified. Here: the papers that run out soon, the ones rejected before (to attach again) and the seven-day rule.', []);
     var top = function () { root.textContent = ''; root.appendChild(chips); };
     if (V.which === 'seven') return seven(root, top);
     api('docQueue', { which: V.which }).then(function (r) {
       top(); var c = el('div', 'pc15'); root.appendChild(c);
-      if (!r.rows.length) { c.appendChild(el('p', 'none', V.which === 'waiting' ? 'Nothing waits – every paper is looked at.' : 'None.')); return; }
+      if (!r.rows.length) { c.appendChild(el('p', 'none', 'None.')); return; }
       var T = table(['', 'Employee', 'Paper', 'Number', 'Issued', 'Valid up to', 'Attached', 'State', '']); c.appendChild(T.t);
       r.rows.forEach(function (x) {
-        var tr = el('tr'), tk = el('td'); if (x.can && (V.which === 'waiting' || V.which === 'expiring')) { var cb = inp('checkbox'); cb.onchange = function () { if (cb.checked) V.ticked[x.id] = 1; else delete V.ticked[x.id]; }; tk.appendChild(cb); } else if (x.own) tk.appendChild(el('span', 'muted', 'yours'));
+        var tr = el('tr'), tk = el('td'); if (false && x.can && (V.which === 'waiting' || V.which === 'expiring')) { var cb = inp('checkbox'); cb.onchange = function () { if (cb.checked) V.ticked[x.id] = 1; else delete V.ticked[x.id]; }; tk.appendChild(cb); } else if (x.own) tk.appendChild(el('span', 'muted', 'yours'));
         tr.appendChild(tk); tr.appendChild(el('td', '', x.employee.name + ' (' + x.employee.code + ')')); tr.appendChild(el('td', '', x.kind_name)); tr.appendChild(el('td', '', x.number || '')); tr.appendChild(el('td', '', dmy(x.issued_on))); tr.appendChild(el('td', '', dmy(x.expires_on)));
         tr.appendChild(el('td', '', when(x.created_at) + ' · ' + x.created_by)); var st = el('td'); st.appendChild(el('span', 'st ' + stCls(x.status), DOC_ST[x.status] || x.status)); if (x.verify_note) st.appendChild(el('div', 'muted', x.verify_note)); tr.appendChild(st);
         var o = el('td'); o.appendChild(btn('sm', 'Open', function (ev) { var b = ev.target; busy(b, true); api('docLink', { doc: x.id }).then(function (k) { busy(b, false); window.open(k.url, '_blank', 'noopener'); if (x.status === 'submitted' && x.can) api('docTake', { ids: [x.id] }).catch(function () { /* fine */ }); }, function (er) { busy(b, false); fail(er); }); })); tr.appendChild(o);
         T.b.appendChild(tr);
       });
-      if (isAdmin() && (V.which === 'waiting' || V.which === 'expiring')) {
+      if (false && can('doc_verify') && (V.which === 'waiting' || V.which === 'expiring')) {      // (21-11-2026) nothing is verified or rejected any more
         var note = inp('text', '', 'why rejected / what is needed'); note.style.minWidth = '280px'; var again = inp('checkbox'); again.checked = true; again.id = 'pv_again';
         var acts = el('div', 'acts'); acts.style.justifyContent = 'flex-start'; acts.style.flexWrap = 'wrap';
         var dec = function (ok) { return function (ev) { var ids = Object.keys(V.ticked), b = ev.target; if (!ids.length) return toast('Tick the papers first.', true); busy(b, true); api('docVerify', { ids: ids, ok: ok, note: note.value, again: !ok && again.checked }).then(function (k) { busy(b, false); toast(k.done + ' paper(s) ' + (ok ? 'verified' : 'rejected') + '.' + (k.skipped.length ? ' Not done: ' + k.skipped.join('; ') : ''), !!k.skipped.length); papers(); }, function (er) { busy(b, false); fail(er); }); }; };
@@ -146,7 +200,7 @@
           var tr = el('tr'); tr.appendChild(el('td', '', x.name + ' (' + x.code + ')')); tr.appendChild(el('td', '', dmy(x.joined_on))); tr.appendChild(el('td', '', dmy(x.due))); tr.appendChild(el('td', '', x.missing.join(', ')));
           var st = el('td'); st.appendChild(el('span', 'st ' + (x.blocked ? 's-pending' : x.override ? 's-active' : 's-incomplete'), x.blocked ? 'Held – only his papers open' : x.override ? 'Let in up to ' + dmy(x.override.until) : 'Not due yet')); if (x.override) st.appendChild(el('div', 'muted', x.override.reason)); tr.appendChild(st);
           var a = el('td');
-          if (isAdmin()) {
+          if (can('doc_override')) {
             if (x.override) a.appendChild(btn('sm ghost', 'End', function () { var why = window.prompt('Why does it end?'); if (why === null) return; api('docOverrideEnd', { id: x.id, reason: why }).then(function () { toast('Ended.'); seven(root, top); }, fail); }));
             else if (x.late) { var u = inp('date'), w = inp('text', '', 'why'); u.style.maxWidth = '150px'; w.style.maxWidth = '180px'; a.appendChild(u); a.appendChild(w); a.appendChild(btn('sm', 'Let in', function (ev) { var b = ev.target; busy(b, true); api('docOverride', { id: x.id, until: u.value, reason: w.value }).then(function () { busy(b, false); toast('Let in.'); seven(root, top); }, function (er) { busy(b, false); fail(er); }); })); }
           }
@@ -224,7 +278,7 @@
     c.appendChild(el('p', 'muted', e.status === 'active' ? 'Active.' : 'Not active yet – he works as today; “Make active” needs his date of birth (18 on joining), his e-mail verified and his papers.'));
     var row = el('div', 'ep-row');
     if (e.email && !e.email_verified_at && e.status !== 'left') row.appendChild(btn('sec sm', 'Send the e-mail check', function (ev) { var b = ev.target; busy(b, true); api('emailCheckSend', { id: e.id, base: base() }).then(function (r) { busy(b, false); toast(r.mail.sent ? 'Sent – he opens the link in the e-mail.' : 'Not sent: ' + r.mail.why, !r.mail.sent); }, function (x) { busy(b, false); fail(x); }); }));
-    if (isAdmin() && e.status !== 'active' && e.status !== 'left') row.appendChild(btn('pri sm', 'Make active', function (ev) { var b = ev.target; busy(b, true); api('empActivate', { id: e.id }).then(function () { busy(b, false); toast('Active.'); e.status = 'active'; if (live()) activeCard(c, e, live); }, function (x) { busy(b, false); fail(x); }); }));
+    if (can('emp_activate') && e.status !== 'active' && e.status !== 'left') row.appendChild(btn('pri sm', 'Make active', function (ev) { var b = ev.target; busy(b, true); api('empActivate', { id: e.id }).then(function () { busy(b, false); toast('Active.'); e.status = 'active'; if (live()) activeCard(c, e, live); }, function (x) { busy(b, false); fail(x); }); }));
     if (row.childNodes.length) c.appendChild(row);
   }
   function reporting(c, e, live) {
@@ -243,7 +297,7 @@
   // the picker: by name, code, designation, department or site – with the person's card (photo, designation, site)
   function repForm(c, e, live, r) {
     var f = c.querySelector('.rep-f'); if (f) { f.remove(); return; } f = el('div', 'rep-f'); var g = el('div', 'grid g3');
-    var role = sel(r.roles.map(function (x) { return [x.key, x.name]; }), 'primary'), q = inp('text', '', 'name, code, designation, department, site'), from = inp('date', new Date(Date.now() + 19800000).toISOString().slice(0, 10)), note = inp('text', '', 'optional');
+    var role = sel(r.roles.map(function (x) { return [x.key, x.name]; }), 'primary'), q = inp('text', '', 'every site: name, code, designation, department, site'), from = inp('date', new Date(Date.now() + 19800000).toISOString().slice(0, 10)), note = inp('text', '', 'optional');
     g.appendChild(field('Role', role)); g.appendChild(field('Search the manager', q)); g.appendChild(field('From', from)); g.appendChild(field('Note', note)); f.appendChild(g);
     var list = el('div', 'rep-list'), chosen = null, err = el('p', 'err'); err.hidden = true; f.appendChild(list); f.appendChild(err);
     var t; q.oninput = function () { clearTimeout(t); t = setTimeout(function () { api('repPick', { q: q.value, not: e.id }).then(function (k) { list.textContent = ''; k.rows.forEach(function (p) {
@@ -284,7 +338,7 @@
         if (i.verified_by) c.appendChild(el('p', 'muted', (i.status === 'rejected' ? 'Rejected' : 'Verified') + ' by ' + i.verified_by + ' · ' + when(i.verified_at) + (i.note ? ' · ' + i.note : ''))); }
       var row = el('div', 'ep-row');
       if (e.status !== 'left' && !r.mine) row.appendChild(btn('sec sm', i.applicable ? 'Change…' : 'Write…', function () { insForm(c, e, live, i); }));
-      if (isAdmin() && !r.mine && i.applicable && (i.status === 'submitted' || i.status === 'under_verification')) { row.appendChild(btn('pri sm', 'Verified', function () { api('insVerify', { id: e.id, ok: true }).then(function () { toast('Verified.'); insurance(c, e, live); }, fail); })); row.appendChild(btn('danger sm', 'Reject…', function () { var why = window.prompt('Why is it rejected?'); if (why === null) return; api('insVerify', { id: e.id, ok: false, note: why }).then(function () { toast('Rejected.'); insurance(c, e, live); }, fail); })); }
+      if (can('ins_verify') && !r.mine && i.applicable && (i.status === 'submitted' || i.status === 'under_verification')) { row.appendChild(btn('pri sm', 'Verified', function () { api('insVerify', { id: e.id, ok: true }).then(function () { toast('Verified.'); insurance(c, e, live); }, fail); })); row.appendChild(btn('danger sm', 'Reject…', function () { var why = window.prompt('Why is it rejected?'); if (why === null) return; api('insVerify', { id: e.id, ok: false, note: why }).then(function () { toast('Rejected.'); insurance(c, e, live); }, fail); })); }
       c.appendChild(el('p', 'muted', 'The policy paper itself: Documents → “Medical insurance”.'));
       if (row.childNodes.length) c.appendChild(row);
     }, function (x) { if (live()) { c.textContent = ''; c.appendChild(el('h4', '', 'Medical insurance')); c.appendChild(el('p', 'muted', x.message)); } });
@@ -334,9 +388,9 @@
   }
 
   window.HR15 = {
-    pages: [['joining', 'Joining'], ['papers', 'Papers to verify'], ['cpolicies', 'Company policies'], ['notices', 'Notifications']],
-    has: function (page) { return page === 'joining' || page === 'papers' || page === 'cpolicies' || page === 'notices'; },
-    open: function (page, me, init) { V.me = me; V.init = init; V.page = page; if (page === 'joining') joining(); else if (page === 'papers') papers(); else if (page === 'notices') notices(); else cpolicies(); },
+    pages: [['empdocs', 'Employee documents'], ['joining', 'Joining'], ['papers', 'Papers – running out, 7-day rule'], ['cpolicies', 'Company policies'], ['notices', 'Notifications']],
+    has: function (page) { return page === 'empdocs' || page === 'joining' || page === 'papers' || page === 'cpolicies' || page === 'notices'; },
+    open: function (page, me, init) { V.me = me; V.init = init; V.page = page; if (page === 'empdocs') empdocs(); else if (page === 'joining') joining(); else if (page === 'papers') papers(); else if (page === 'notices') notices(); else cpolicies(); },
     emp: emp,
     // (18-11-2026, asked: "employee add krtana document upload sagle") one card of his page inside the Add employee steps
     card: function (kind, c, e, me, init) { V.me = me; V.init = init; var live = function () { return document.body.contains(c); }; ({ reporting: reporting, access: access, insurance: insurance, active: activeCard })[kind](c, e, live); }

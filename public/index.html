@@ -6,8 +6,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>ONECLICK HRMS – Enterprise Multi-Tenant Human Resource Management System</title>
-<link rel="icon" type="image/svg+xml" href="oneclick-logo.svg?v=20261119"><link rel="apple-touch-icon" href="oneclick-logo.svg"><meta name="theme-color" content="#071632">
+<title>HR – Sketchline</title>
+<link rel="icon" href="favicon.png">
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F3F6FB;color:#0E1116;font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans Devanagari",Arial,sans-serif;padding:20px}
 .embed body{background:transparent;min-height:70vh}
@@ -34,6 +34,24 @@ td{padding:12px 14px;border-bottom:1px solid #F0F3F9;white-space:nowrap}td.nm{fo
 .none{padding:26px;text-align:center;color:#465066}.muted{color:#465066;font-size:14px}
 .dlg{position:fixed;inset:0;background:rgba(10,27,68,.45);display:grid;place-items:center;padding:16px;z-index:50}.dlg[hidden]{display:none}
 .sheet{background:#fff;border-radius:20px;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:22px 22px 18px;text-align:left}
+/* (21-11-2026) his papers as a tab of his page: the same box, standing in the page */
+body .sheet.inl{max-width:none;max-height:none;overflow:visible;box-shadow:none;border:0;border-radius:0;padding:0;background:transparent}.sheet.inl [data-close]{display:none}
+/* (21-11-2026) Employee documents: the counts that choose, a mark a paper */
+.doc-ed{margin:10px 0 4px;flex-basis:100%;width:100%}.ed-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}@media(max-width:900px){.ed-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ed-tile{background:#fff;border:1px solid #ECECEE;border-radius:14px;padding:14px 16px;text-align:left;height:auto;cursor:pointer;display:block}.ed-tile b{display:block;font-size:26px;line-height:1.1;color:#0E1116}.ed-tile b.g{color:#0B6B35}.ed-tile b.r{color:#B20018}.ed-tile b.a{color:#8A5300}.ed-tile small{color:#69728A;font-weight:600;font-size:13px}.ed-tile.on{border-color:#C2001A;box-shadow:0 0 0 3px #FBD9DD}
+.ed-box tr.ed-on>td{background:#FFF6F7}.ed-box tr.ed-in>td{background:#FAFAFB;padding:14px 18px;cursor:default;white-space:normal;text-align:left}.ed-inh{display:flex;align-items:center;gap:8px;margin-bottom:10px}.ed-inh b{flex:1;font-size:15px}.ed-inb .sheet{box-shadow:none;max-width:none;width:auto}.ed-inb #o_title{display:none}td.go{white-space:nowrap;text-align:right}td.go .go-docs{margin-right:10px}
+.ed-box{overflow-x:auto}.ed-box th.ed-k,.ed-box td.ed-k{text-align:center;white-space:normal;min-width:64px;font-size:12px}.ed-box td.nm small{display:block;color:#69728A}.ed-box tbody tr{cursor:pointer}
+.ed-m{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;font-style:normal;font-weight:800;font-size:14px}.ed-m.ok{background:#E3F6EA;color:#0B6B35}.ed-m.wait{background:#FFF1D6;color:#8A5300}.ed-m.miss{background:#FDE7EA;color:#B20018}.ed-m.rej{background:#B20018;color:#fff}.ed-m.out{background:#FFE2C2;color:#8A3A00}.ed-m.na{background:#F1F2F5;color:#9AA2B5}
+.ed-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#566079;margin:12px 0 4px}
+/* (21-11-2026) the bulk correction: the chosen employees by name, each with × */
+.bk-who{position:relative;flex:1 1 320px;min-width:260px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border:1px solid #ECECEE;border-radius:12px;padding:5px 8px;min-height:48px}.bk-who input{flex:1 1 160px;min-width:140px;border:0!important;box-shadow:none!important;outline:0;height:36px;padding:0 4px;background:transparent}
+.bk-chips{display:contents}.bk-chip{display:inline-flex;align-items:center;gap:6px;background:#FDECEE;color:#8E0014;border-radius:99px;padding:4px 6px 4px 12px;font-size:13.5px}.bk-chip small{color:#A8525C;font-size:12px}.bk-chip button{border:0;background:#fff;color:#8E0014;width:22px;height:22px;min-height:0;border-radius:50%;padding:0;font-size:15px;line-height:1;cursor:pointer}
+.bk-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #E4E6EC;border-radius:12px;box-shadow:0 14px 34px rgba(10,27,68,.16);z-index:20;max-height:280px;overflow:auto;padding:4px}.bk-sug button{display:flex;justify-content:space-between;gap:12px;width:100%;border:0;background:transparent;padding:9px 12px;border-radius:8px;text-align:left;height:auto;font-weight:500;cursor:pointer}.bk-sug button:hover{background:#F6F7FA}.bk-sug small{color:#69728A}.bk-sug p{margin:8px 12px}
+/* (21-11-2026) his papers with AI: the steps, the photo beside its small form, the lines of many papers */
+#o_ai_bar{margin:0 0 14px}.ai-steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}.ai-steps span{border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600;background:#EEF0F4;color:#566079}.ai-steps span.done{background:#E3F6EA;color:#0B6B35}.ai-steps span.now{background:#C2001A;color:#fff}
+.ai-two{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start}@media(max-width:760px){.ai-two{grid-template-columns:1fr}}
+.ai-pic{border:1px dashed #C9CEDA;border-radius:14px;background:#FAFBFD;padding:12px;text-align:center}.ai-pic img{max-width:100%;max-height:260px;border-radius:10px;display:block;margin:0 auto 10px}
+.ai-say{background:#EEF2FF;border:1px solid #D5DDFF;color:#22338C;border-radius:12px;padding:9px 13px;font-size:13.5px;margin:10px 0}.ai-rows td{vertical-align:middle;white-space:normal}.ai-rows input[type=text],.ai-rows input[type=date],.ai-rows select{height:38px;min-width:120px}
 .sheet h2{margin:0 0 4px;font-size:20px}.sheet .sub{margin:0 0 14px;color:#3F4A60;font-size:15px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid .full{grid-column:1/-1}label{display:block;font-size:14px;font-weight:600;color:#2A3550;margin-bottom:5px}
 .sheet input,.sheet select,.sheet textarea{width:100%;height:44px;border:1px solid #D7E0EF;border-radius:12px;padding:0 12px;background:#fff}.sheet textarea{height:80px;padding:10px 12px}
@@ -180,6 +198,7 @@ body.in .dz-hero{grid-template-columns:minmax(210px,1fr) minmax(0,470px);min-hei
 .sw input[type=checkbox]:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(15,31,61,.25);transition:left .15s}
 .sw input[type=checkbox]:checked{background:#12A150}.sw input[type=checkbox]:checked:after{left:18px}.sw input[type=checkbox]:disabled{opacity:.6;cursor:default}.sw input[type=checkbox]:focus-visible{outline:3px solid #FFC93C;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sw input[type=checkbox],.sw input[type=checkbox]:after{transition:none}}
+.wp-side{display:flex;flex-direction:column;gap:8px;position:sticky;top:12px;min-width:0}.wp-side .wp-all{position:static}.wp-find{display:flex;gap:8px}.wp-find input{flex:1;min-width:0;height:44px;border:1px solid #DDE1E8;border-radius:12px;padding:0 14px;font:inherit;background:#fff}.wp-find button{height:44px}.wp-found{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #E4EAF5;border-radius:12px;padding:10px 14px;font-size:14.5px}.wp-found[hidden]{display:none}.wp-found div{flex:1;min-width:0}.wp-found b{display:block;overflow-wrap:anywhere}.wp-found small{color:#4A5365}.wp-found.bad{background:#FFF7E6;border-color:#F3DDA6;line-height:1.5}
 .wp-split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:12px;align-items:start}.wp-all{height:560px;border:1px solid #E4EAF5;border-radius:16px;background:#EAF0F7;position:sticky;top:12px;z-index:0;overflow:hidden}.wp-all.none{display:grid;place-items:center;color:#434C5E;padding:20px;text-align:center}
 .ph-split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:start}.ph-split.one{grid-template-columns:1fr}.ph-split h3{margin:0 0 8px;font-size:16px}.ph-split td{white-space:normal}
 @media(max-width:1180px){.wp-split,.ph-split{grid-template-columns:1fr}.wp-all{height:360px;position:static;order:-1}}
@@ -297,6 +316,74 @@ html:not(.embed) .sd-foot{background:#F6F7F9;color:#6B7280;border:1px solid #ECE
 @keyframes sdIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 html:not(.embed) body.nav-opening .sd #tabs .tab,html:not(.embed) body.nav-opening .sd-grp{animation:sdIn .42s cubic-bezier(.22,.8,.2,1) both;animation-delay:calc(var(--i,0)*22ms + 60ms)}
 #tabs .tab svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
+/* ═══════ (20-11-2026, his decision: "apan erp sathi jas side menu banwala aahe same design de … dark nahi ata aahe tech colur fkt
+ *  apn ti style ne kraych") THE SIDE MENU IN THE ERP's STYLE, IN HR's LIGHT COLOURS (a desktop ≥1001px, the web, not embed):
+ *  a RAIL of the parents (Dashboard, Employees, Attendance, Leave, Payroll, Reports, Rule Book, Organization + My account), and the
+ *  chosen parent's PAGES slide open beside it in a panel (search on top). The page narrows (nothing covered), one smooth slide each
+ *  way; a page picked / the ×, Esc or a click outside closes it. Same actions, checks and access as before – only the frame changes.
+ *  The embed view (inside Mechanical) and the phone drawer keep their menu (#tabs); #mrail / #smenu are only here. ═══════ */
+#mrail,#smenu{display:none}
+@media(min-width:1001px){
+ html:not(.embed) body.in #app,html:not(.embed) body.in.nav-off #app{grid-template-columns:auto minmax(0,1fr)}
+ html:not(.embed) .sd{--rail-w:110px;--sm-w:280px;--sm-t:.22s;--sm-ease:cubic-bezier(.2,.7,.3,1);
+   flex:0 0 auto;width:auto;flex-direction:row;align-items:stretch;position:sticky;top:0;height:100vh;overflow:visible;z-index:60;
+   padding:0;background:#fff;color:#1A202B;box-shadow:none;transition:none;transform:none}
+ html:not(.embed) body.nav-off .sd,html:not(.embed) body.nav-off .sd:hover,html:not(.embed) body.nav-off .sd:focus-within{width:auto;padding:0;box-shadow:none;overflow:visible}
+ html:not(.embed) .sd .sd-brand,html:not(.embed) .sd #tabs,html:not(.embed) .sd .sd-foot{display:none!important}
+ html:not(.embed) .nav-tog{display:none}
+ /* the RAIL – the parents, always there */
+ html:not(.embed) #mrail{display:flex;position:relative;z-index:2;flex:0 0 var(--rail-w);width:var(--rail-w);height:100%;flex-direction:column;gap:4px;
+   padding:12px 8px;background:#fff;box-shadow:inset -1px 0 0 #E7ECF5;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+ html:not(.embed) #mrail::-webkit-scrollbar{display:none}
+ html:not(.embed) .mr-brand{display:flex;align-items:center;justify-content:center;padding:4px 4px 10px}
+ html:not(.embed) .mr-brand img{width:46px;height:46px;border-radius:13px;object-fit:contain;background:#fff}
+ html:not(.embed) .mr-mods{display:flex;flex-direction:column;gap:4px}
+ html:not(.embed) .mr-end{margin-top:auto;padding-top:8px}
+ html:not(.embed) .mr-btn{appearance:none;border:0;background:transparent;color:#51607A;cursor:pointer;position:relative;width:100%;min-height:58px;padding:8px 2px 7px;border-radius:14px;
+   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:600 10px/1.18 inherit;letter-spacing:-.02em;text-align:center;transition:background .16s,color .16s,transform .12s}
+ html:not(.embed) .mr-btn svg{width:23px;height:23px;flex:0 0 23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+ html:not(.embed) .mr-btn .mr-l{max-width:100%;overflow-wrap:normal;word-break:normal;hyphens:none}
+ html:not(.embed) .mr-btn:hover{background:#F3F6FC;color:#0E1116}
+ html:not(.embed) .mr-btn:active{transform:scale(.93)}
+ html:not(.embed) .mr-btn.on,html:not(.embed) .mr-btn[aria-expanded="true"]{background:linear-gradient(135deg,#DB0A22,#A80015);color:#fff;box-shadow:0 8px 18px rgba(210,0,26,.26)}
+ html:not(.embed) .mr-btn:focus-visible{outline:2px solid #D2001A;outline-offset:1px}
+ html:not(.embed) .mr-dot{position:absolute;top:7px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#F04438;color:#fff;font:800 10px/16px inherit;box-shadow:0 0 0 2px #fff}
+ html:not(.embed) .mr-btn.on .mr-dot,html:not(.embed) .mr-btn[aria-expanded="true"] .mr-dot{box-shadow:0 0 0 2px #fff}
+ /* the PAGES panel – closed = 0 width (the page has it all); open = the slide */
+ html:not(.embed) #smenu{display:block;position:relative;z-index:1;flex:0 0 auto;width:0;height:100%;overflow:hidden;visibility:hidden;background:#fff;box-shadow:inset -1px 0 0 #E7ECF5;
+   transition:width var(--sm-t) var(--sm-ease),visibility 0s linear var(--sm-t)}
+ html:not(.embed) .sd.nav-open #smenu{width:var(--sm-w);visibility:visible;transition:width var(--sm-t) var(--sm-ease),visibility 0s}
+ html:not(.embed) .sm-in{width:var(--sm-w);height:100%;display:flex;flex-direction:column;opacity:0;transform:translateX(-12px) scale(.97);transform-origin:0 0;transition:opacity .16s,transform var(--sm-t) var(--sm-ease)}
+ html:not(.embed) .sd.nav-open .sm-in{opacity:1;transform:none;transition:opacity .2s .05s,transform var(--sm-t) var(--sm-ease)}
+ html:not(.embed) .sm-head{display:flex;align-items:center;gap:8px;padding:16px 10px 8px 18px;flex-shrink:0}
+ html:not(.embed) .sm-head b{flex:1;min-width:0;font:800 18px/1.2 inherit;color:#0E1116;overflow-wrap:anywhere}
+ html:not(.embed) #sm_close{appearance:none;flex:0 0 34px;width:34px;height:34px;border-radius:10px;border:1px solid #E7ECF5;background:#fff;color:#51607A;cursor:pointer;display:grid;place-items:center;padding:0}
+ html:not(.embed) #sm_close svg{width:16px;height:16px}
+ html:not(.embed) #sm_close:hover{background:#F4F7FC}
+ html:not(.embed) #sm_close:focus-visible{outline:2px solid #D2001A;outline-offset:1px}
+ html:not(.embed) .sm-find{margin:2px 14px 8px;height:40px;border-radius:11px;background:#F4F7FC;border:1px solid #E7ECF5;display:flex;align-items:center;gap:8px;padding:0 11px;color:#8893A8;flex-shrink:0}
+ html:not(.embed) .sm-find svg{width:15px;height:15px;flex:0 0 15px}
+ html:not(.embed) .sm-find:focus-within{border-color:#D2001A}
+ html:not(.embed) #sm_find{flex:1;min-width:0;height:100%;border:0;background:transparent;box-shadow:none;color:#0E1116;font:500 14px inherit;outline:none;padding:0;margin:0}
+ html:not(.embed) #sm_find::placeholder{color:#8893A8;opacity:1}
+ html:not(.embed) .sm-cap{padding:10px 16px 4px;font:700 11px/1.2 inherit;letter-spacing:.06em;text-transform:uppercase;color:#93A0B6}
+ html:not(.embed) #sm_nav{flex:1 1 auto;min-height:0;overflow-y:auto;padding:2px 10px 10px}
+ html:not(.embed) .navbtn{appearance:none;border:0;background:transparent;width:100%;text-align:left;display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;cursor:pointer;color:#51607A;font:600 14px inherit;position:relative}
+ html:not(.embed) .navbtn svg{width:19px;height:19px;flex:0 0 19px;stroke:#8A94A8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ html:not(.embed) .navbtn .nb-l{flex:1;min-width:0}
+ html:not(.embed) .navbtn:hover{background:#F4F7FC;color:#0E1116}
+ html:not(.embed) .navbtn:hover svg{stroke:#51607A}
+ html:not(.embed) .navbtn.on{background:#FDECEE;color:#A80015;font-weight:700}
+ html:not(.embed) .navbtn.on svg{stroke:#C20A22}
+ html:not(.embed) .navbtn.on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#C20A22}
+ html:not(.embed) .navbtn .sd-n{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#D2001A;color:#fff;font:800 10px/18px inherit;text-align:center}
+ html:not(.embed) .navbtn .nb-off{margin-left:auto;font:700 10px inherit;color:#9AA4B6;border:1px solid #E7ECF5;border-radius:999px;padding:2px 7px}
+ html:not(.embed) .sm-x{display:none!important}
+ html:not(.embed) body.sm-acc .sm-find{display:none}
+ html:not(.embed) .dlg.pg{left:110px;transition:left .3s cubic-bezier(.22,.8,.2,1)}
+ html:not(.embed) body.sm-open .dlg.pg{left:390px}
+ @media(prefers-reduced-motion:reduce){html:not(.embed) #smenu,html:not(.embed) .sd.nav-open #smenu,html:not(.embed) .sm-in,html:not(.embed) .sd.nav-open .sm-in{transition-duration:0s!important;transition-delay:0s!important}}
+}
 /* (14-11-2026) "ALL SITES": every site's own page, one under the other (allsites.js); and that page inside (html.as): no menu, no bar */
 body.all .mn > section{display:none!important}#all_box{margin-top:6px}.all-note{font-size:14.5px;color:#4A5365;margin:0 0 12px}
 .all-site{background:#fff;border:1px solid #E8EAEE;border-radius:18px;margin:0 0 18px;overflow:hidden;box-shadow:0 6px 18px rgba(27,33,48,.05)}
@@ -359,6 +446,26 @@ html:not(.embed) .sd-n{background:#F3F4F6;color:#1A1A1A;font-weight:600}html:not
 .st-q button:hover{transform:translateY(-2px);border-color:#F3C1C6;box-shadow:0 8px 18px rgba(27,33,48,.07)}.st-q i{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#FDECEE;margin-bottom:12px}.st-q svg{width:20px;height:20px;fill:none;stroke:#D2001A;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .st-q b{display:block;font-size:15px;font-weight:600}.st-q small{display:block;min-height:2.6em;margin-top:2px;font-size:13px;color:#4A5365}
 .st-who.all{max-height:560px}.st-w{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #ECECEE}.st-w:last-child{border-bottom:0}.st-w .dz-av{width:40px;height:40px;border-radius:50%;margin:0;flex:none;background:#F3F4F6!important;color:#A80015;border:1px solid #ECECEE;font-size:13px}
+/* (20-11-2026, his picture "option B") Signed in · Not signed in yet side by side under the red card; This week · Coming up below */
+/* (20-11-2026) Rule Book → Site HR access: a row a thing, a switch for the HR Admin and one for the HR User */
+.acc{padding:4px 18px 10px}.acc-r{display:grid;grid-template-columns:1fr 120px 120px;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #F0F0F2;font-size:15px}.acc-h{position:sticky;top:0;background:#fff;z-index:1}.acc-h b{font-size:13.5px;color:#4A5365;font-weight:600}.acc-h b+b{text-align:center}.acc-g{padding:14px 0 4px;font-weight:700;font-size:14px;color:#B00016}.acc .acc-sw{justify-content:center;border:0!important;padding:0!important;margin:0!important}.acc-ho{padding:14px 18px;margin-top:14px;background:#F7F7F8}.acc-ho p{margin:6px 0 0}@media(max-width:760px){.acc{padding:4px 12px 8px}.acc-r{grid-template-columns:1fr 64px 64px;font-size:14px}.acc-h b{font-size:12px}}
+/* (21-11-2026, step 21) Outside punches, who verifies / approves */
+.ne-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}.ne-card{background:#fff;border:1px solid #E4EAF5;border-radius:16px;padding:14px;display:grid;gap:10px}.ne-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.ne-res{background:#F4F6FB;border-radius:12px;padding:10px 12px;display:grid;gap:2px}.ne-res small{color:#5C6685;margin-top:4px}.ne-pass{font-family:ui-monospace,Menlo,monospace}.ne-card .acts{display:flex;gap:8px;justify-content:flex-end}
+.ne-steps{display:flex;gap:6px;margin:6px 0 10px}.ne-steps button{flex:1;border:0;border-radius:10px;padding:9px 0;font-weight:600;background:#E6E9F2;color:#5C6685;cursor:pointer}.ne-steps button.on{background:#0F1F3D;color:#fff}.ne-steps button.ok{background:#E3F4EA;color:#14673A}.ne-ai{color:#2C5BD8;font-weight:700}.ne-warn{background:#FFF6E0;color:#7A5200;border-radius:12px;padding:10px 12px;margin:10px 0 0}.ne-view{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.ne-view small{display:block;color:#5C6685}
+.tm-places[hidden]{display:none}#tr_list,#fl_list{overflow-x:auto}.tm-sites{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.tm-s{border:1px solid #D7E0EF;background:#fff;border-radius:20px;padding:6px 12px;font-weight:600;cursor:pointer}.tm-s.on{background:#0F1F3D;color:#fff;border-color:#0F1F3D}.tm-h{margin:16px 0 8px}
+.tm-bd{display:flex;gap:10px;flex-wrap:wrap}.tm-b{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #E4EAF5;border-radius:14px;padding:8px 12px}.tm-b.on{border-color:#E0B040;background:#FFF9E8}
+.tm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}.tm-card{display:flex;gap:12px;background:#fff;border:1px solid #E4EAF5;border-radius:16px;padding:14px;min-width:0}.tm-t{min-width:0;display:grid;gap:2px}.tm-where{font-weight:600;font-size:13px}.tm-l{font-size:13px;overflow-wrap:anywhere}
+.tm-av{width:54px;height:54px;border-radius:50%;background:#E8ECF8;color:#2C5BD8;font-weight:800;display:grid;place-items:center;flex:none;overflow:hidden}.tm-av.s{width:38px;height:38px;font-size:13px}.tm-av img{width:100%;height:100%;object-fit:cover}
+.tm-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.tm-f{display:grid;gap:4px}.tm-f label{font-size:12.5px;color:#5C6685;font-weight:600}.tm-f .fl-note{min-width:0;width:100%}.tm-person{display:flex;gap:12px;align-items:center}.tm-places{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.fl-bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:10px 0}.fl-sub{margin:0}.fl-far{color:#C0261B;font-weight:600;font-size:13px}.fl-tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}.fl-tbl th{text-align:left;font-size:12.5px;color:#5C6685;padding:10px 12px;background:#F4F6FB;white-space:nowrap}.fl-tbl td{vertical-align:top;padding:12px;border-top:1px solid #E4EAF5;white-space:normal;overflow-wrap:anywhere}.fl-why{max-width:300px}.fl-sheet .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}.fl-sheet .fl-note{width:100%;margin-top:6px}
+.fl-sheet{max-width:720px;width:94vw;max-height:92vh;overflow:auto}.fl-box{border:1px solid #E4EAF5;border-radius:14px;padding:12px 14px;margin:10px 0;display:block}.fl-reason{margin:6px 0 8px;white-space:pre-wrap}
+.fl-map{display:inline-block;margin:6px 0 2px;font-weight:600}.fl-photos{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.fl-photos figure{margin:0;width:150px}.fl-photos img{width:150px;height:150px;object-fit:cover;border-radius:12px;background:#EEF1F8;display:block}.fl-photos figcaption{font-size:12px;color:#5C6685;margin-top:4px}
+.fl-step{display:flex;gap:10px;align-items:center;margin-top:8px}.fl-note{height:42px;border:1px solid #D7E0EF;border-radius:11px;padding:0 12px;min-width:260px;font:inherit}
+.fl-found{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.fl-p{height:36px!important;font-size:13px}.fl-col{margin:12px 0}.fl-tags{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.fl-tag{background:#EEF1F8;border-radius:20px;padding:6px 6px 6px 12px;font-weight:500;display:inline-flex;gap:4px;align-items:center}.fl-x{border:0;background:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:700}
+/* (20-11-2026, step 20) Location tracking: the map beside the list; a person on the map is a round tag with his letters */
+.tk-row{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start;margin-top:14px}.tk-map{height:560px;border-radius:14px;border:1px solid #ECECEE;overflow:hidden;background:#EEF2F5}.tk-map.none{display:grid;place-items:center;color:#4A5365}.tk-pin{width:30px!important;height:30px!important;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);color:#fff;font:700 11px/24px Inter,system-ui,sans-serif;text-align:center}.tk-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}.tk-sum div{background:#F7F7F8;border:1px solid #ECECEE;border-radius:10px;padding:10px}.tk-sum small{display:block;color:#4A5365;font-size:12.5px}.tk-sum b{display:block;font-size:18px}.tk-t{width:120px;flex:none;font-size:14px}@media(max-width:1100px){.tk-row{grid-template-columns:1fr}.tk-map{height:380px}}@media(max-width:760px){.tk-sum{grid-template-columns:1fr 1fr 1fr}.tk-t{width:96px}}
+.dk-r.s{grid-template-columns:1fr 1fr;align-items:start}.dk-r.b.b2{grid-template-columns:1fr 1fr}.dz-card.st-not{box-shadow:inset 0 4px 0 #D2001A,0 1px 3px rgba(0,0,0,.04)}.rb-tabs.st-ntabs{margin:2px 0 6px;overflow-x:auto;scrollbar-width:none}.rb-tabs.st-ntabs button{flex:none}
+@media(max-width:1280px){.dk-r.b.b2>:first-child{grid-column:auto}}@media(max-width:760px){.dk-r.s,.dk-r.b.b2{grid-template-columns:1fr}}
 .st-wn{min-width:0}.st-wn b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}.st-wn em{font-style:normal;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:#F3F4F6;color:#4B5563}.st-wn em.c-staff{background:#DCFCE7;color:#15803D}.st-wn em.c-operator{background:#DBEAFE;color:#1D4ED8}.st-wn em.c-labour{background:#FEF3C7;color:#B45309}.st-wn em.c-driver{background:#EDE9FE;color:#6D28D9}
 .st-wn small{display:block;font-size:13px;color:#4A5365;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st-w .dz-th{margin-left:auto;flex:none}.st-wt{margin-left:auto;text-align:right;flex:none}.st-w .dz-th+.st-wt{margin-left:0}.st-wt b{display:block;font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:3px}.st-wt .dz-chip{font-size:12.5px;padding:2px 8px;border-radius:999px}
 .st-sub{margin:-2px 0 4px;font-size:13.5px;color:#4A5365}.st-line{display:block;width:100%;height:150px}.st-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px;border-top:1px solid #ECECEE;padding-top:8px}.st-days div{padding:5px 0;border-radius:8px}.st-days span{display:block;font-size:13px;color:#4A5365}.st-days b{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}.st-days .on{background:#FDECEE}.st-days .on span,.st-days .on b{color:#B20018}
@@ -415,6 +522,14 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
 .rb{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}.rb-side{background:#fff;border:1px solid #ECECEE;border-radius:14px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .rb-k{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;background:none;border:1px solid transparent;border-radius:10px;padding:12px;cursor:pointer;color:#1A1A1A;margin-bottom:2px}.rb-k:hover{background:#F7F7F8}.rb-k span{min-width:0;flex:1}.rb-k b{display:block;font-size:15px;font-weight:600}.rb-k small{display:block;font-size:13px;color:#4A5365;line-height:1.35}
 .rb-k em{font-style:normal;font-weight:600;font-size:13px;background:#F3F4F6;border-radius:999px;min-width:26px;text-align:center;padding:2px 8px}.rb-k.on{background:#FDECEE;border-color:#F9D0D5;box-shadow:inset 3px 0 0 #D2001A}.rb-k.on b{color:#B20018}.rb-k.on em{background:#D2001A;color:#fff}.rb-k:focus-visible{outline:3px solid rgba(210,0,26,.35)}
+.rb-now{display:flex;align-items:flex-start;gap:14px;background:#fff;border:1px solid #ECECEE;border-left:5px solid #9AA3B2;border-radius:14px;padding:16px 20px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}.rb-now.all{border-left-color:#1E8E4E}.rb-now.partial{border-left-color:#D98A00}.rb-now-t{flex:1;min-width:0}.rb-now-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}.rb-now-h small{font-size:13px;font-weight:600;color:#4A5365}.rb-now-t>b{display:block;font-size:19px;font-weight:600}.rb-now-t>span{display:inline-block;font-size:14px;color:#4A5365;margin-right:12px}.rb-now-t>span.next{color:#8A5A00}
+.rb-st{display:inline-block;border-radius:999px;padding:3px 12px;font-size:13.5px;font-weight:700}.rb-st.all{background:#E3F5EA;color:#126B39}.rb-st.partial{background:#FFF1D6;color:#8A5A00}.rb-st.off{background:#EEF0F3;color:#4A5365}
+.rb-cnt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 8px}.rb-c{border:1px solid #ECECEE;background:#FAFAFB;border-radius:12px;padding:10px 12px;text-align:left;font:inherit;cursor:pointer;min-height:64px}.rb-c:hover{border-color:#C9CDD6}.rb-c b{display:block;font-size:22px;font-weight:700;line-height:1.1}.rb-c small{display:block;font-size:13px;color:#4A5365;margin-top:3px}.rb-c.ok b{color:#126B39}.rb-c.warn{background:#FFF7E6;border-color:#F3DDA6}.rb-c.warn b{color:#8A5A00}.rb-say{margin:0;font-size:14.5px;color:#1B2230}
+.rb-how{background:#F6F8FB;border:1px solid #E3E8F0;border-radius:14px;padding:14px 20px;margin-bottom:16px;font-size:14.5px;line-height:1.5}.rb-how small{display:block;font-size:13px;font-weight:600;color:#4A5365}.rb-how p{margin:2px 0 8px}.rb-how summary{cursor:pointer;font-weight:600;min-height:32px}.rb-how dl{margin:8px 0;display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:6px 14px}.rb-how dt{font-weight:600}.rb-how dd{margin:0}
+.rb-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#C9CDD6;margin-right:6px}.rb-dot.all{background:#1E8E4E}.rb-dot.partial{background:#D98A00}
+.rb-fl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rb-f{border:1px solid #DDE1E8;background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}.rb-f.on{background:#1B2230;border-color:#1B2230;color:#fff}.rb-f b{font-weight:700}
+.rb-cf .rb-cfl{margin:4px 0 6px;display:grid;grid-template-columns:130px 1fr;gap:10px 14px;font-size:15px}.rb-cfl dt{font-size:13px;font-weight:600;color:#4A5365;padding-top:2px}.rb-cfl dd{margin:0;font-weight:500;overflow-wrap:anywhere}.pri.del{background:#B3261E;border-color:#B3261E}
+@media(max-width:700px){.rb-now{flex-direction:column}.rb-cnt{grid-template-columns:1fr 1fr}.rb-how dl,.rb-cf .rb-cfl{grid-template-columns:1fr;gap:2px 0}.rb-how dd,.rb-cfl dd{margin-bottom:8px}}
 .rb-tabs{display:flex;gap:4px;border-bottom:1px solid #ECECEE;margin-bottom:16px}.bk-nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #ECECEE;margin:0 0 14px}.bk-nav[hidden]{display:none}.bk-nav button{border:0;background:none;font:inherit;font-size:15px;font-weight:500;color:#4A5365;padding:10px 14px;border-bottom:2.5px solid transparent;margin-bottom:-1px;cursor:pointer}.bk-nav button.on{color:#B20018;border-color:#D2001A;font-weight:600}.rb-tabs button{border:0;background:none;font:inherit;font-size:15px;font-weight:500;color:#4A5365;padding:10px 14px;border-bottom:2.5px solid transparent;margin-bottom:-1px;cursor:pointer}.rb-tabs button.on{color:#B20018;border-color:#D2001A;font-weight:600}
 .rb-site{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #ECECEE;border-radius:14px;padding:16px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}.rb-site div{flex:1;min-width:0}.rb-site small{display:block;text-transform:uppercase;letter-spacing:.05em;font-size:12.5px;font-weight:600;color:#4A5365}.rb-site b{display:block;font-size:17px;font-weight:600;margin:2px 0}.rb-site span{font-size:13.5px;color:#4A5365;margin-right:12px}.rb-site span.next{color:#B45309;font-weight:600}
 .rb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}.rb-card{background:#fff;border:1px solid #ECECEE;border-radius:14px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:12px}.rb-card.closed{background:#FAFAFA}.rb-card.closed .rb-h b{color:#6B7280}
@@ -432,70 +547,24 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
 @media(max-width:1000px){.rb{grid-template-columns:1fr}.rb-add{grid-template-columns:1fr 1fr}.rb-grid{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
 <main class="card" id="start">
   <div class="ic" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4"/><path d="M18 14.3c1.8.8 3 2.6 3 4.7"/></svg></div>
-  <h1>OneClick HRMS</h1>
-  <p id="state">Loading…</p>
-  <div id="login_box" style="margin-top:20px;text-align:left;display:none;">
-    <div style="margin-bottom:12px;">
-      <label for="l_email" style="display:block;font-size:14px;font-weight:600;margin-bottom:4px;color:#2A3550;">Email Address</label>
-      <input type="email" id="l_email" placeholder="admin@oneclicksolution.online" style="width:100%;height:44px;border:1px solid #D7E0EF;border-radius:12px;padding:0 12px;font-size:15px;background:#fff;" autocomplete="email" required>
-    </div>
-    <div style="margin-bottom:14px;">
-      <label for="l_pwd" style="display:block;font-size:14px;font-weight:600;margin-bottom:4px;color:#2A3550;">Password</label>
-      <input type="password" id="l_pwd" placeholder="Enter password" style="width:100%;height:44px;border:1px solid #D7E0EF;border-radius:12px;padding:0 12px;font-size:15px;background:#fff;" autocomplete="current-password" required>
-    </div>
-    <div id="turnstile_box" style="margin-bottom:14px;display:flex;justify-content:center;"></div>
-    <button type="button" id="btn_login" class="btn" style="width:100%;border:0;cursor:pointer;padding:12px;font-size:16px;">Sign In to HRMS</button>
-  </div>
+  <h1>HR</h1>
+  <p id="state">Opening…</p>
   <ul><li>Employees</li><li>Attendance</li><li>Leave</li><li>Payroll</li></ul>
   <p class="who" id="who" hidden></p>
   <p class="bad" id="bad" role="alert" hidden></p>
-  <p id="go" hidden><a class="btn" id="link" href="#">Open Portal</a></p>
+  <p id="go" hidden><a class="btn" id="link" href="#">Open the Portal</a></p>
 </main>
 <div id="app" hidden>
-  <!-- ONECLICK HRMS Universal Sidebar & Modern Navigation -->
-  <aside class="sd" id="side">
-    <div class="sd-brand" style="padding:16px 14px 12px;border-bottom:1px solid #E3EAF6;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <svg width="34" height="34" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect width="40" height="40" rx="10" fill="#0A1B44"/>
-          <path d="M12 28V12L28 20L12 28Z" fill="#D2001A"/>
-          <circle cx="28" cy="20" r="4" fill="#38BDF8"/>
-        </svg>
-        <div>
-          <span style="font-weight:900;font-size:16.5px;letter-spacing:-0.3px;color:#0A1B44;display:block;line-height:1.1;">ONECLICK</span>
-          <span style="font-size:10.5px;font-weight:700;color:#D2001A;letter-spacing:1px;text-transform:uppercase;">HRMS Cloud</span>
-        </div>
-      </div>
-      <div id="sd_tenant_badge" style="margin-top:8px;font-size:12px;color:#334155;background:#F1F5F9;padding:4px 8px;border-radius:6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
-    </div>
-    <div id="sd_owner_nav" style="padding:10px 12px 6px;" hidden>
-      <button type="button" id="btn_toggle_owner_portal" class="tab on" style="width:100%;text-align:left;background:#0A1B44;color:#fff;border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;">
-        <span>👑</span> <span>SaaS Owner Central</span>
-      </button>
-    </div>
-    <nav id="tabs" aria-label="The pages of HR"></nav>
-    <div class="sd-foot" id="sd_foot"></div>
-  </aside>
+  <!-- (13-11-2026, the pictures he approved) the menu down the left side, the search (Ctrl K) and the site on top – in Mechanical's
+       screen and on a narrow screen the menu is the row of buttons as before -->
+  <aside class="sd" id="side"><div id="mrail"><div class="mr-brand"><img id="mr_logo" src="https://i.ibb.co/CpSfBqXX/RCL-LOGO-PDF.png" alt="Rachana Construction Limited"></div><div class="mr-mods" id="mr_mods"></div><div class="mr-end"><button class="mr-btn" id="mr_account" type="button"></button></div></div><div id="smenu"><div class="sm-in"><div class="sm-head"><b id="sm_title"></b><button id="sm_close" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sm-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sm_find" type="search" autocomplete="off" placeholder="Search a page" aria-label="Search a page"></div><div class="sm-cap" id="sm_cap"></div><nav id="sm_nav" aria-label="Pages of the chosen part"></nav></div></div><div class="sd-brand"><span class="sd-lg"><img class="sd-logo" id="sd_logo" src="https://i.ibb.co/CpSfBqXX/RCL-LOGO-PDF.png" alt="Rachana Construction Limited"></span><span class="sd-sub">HR · Attendance · Payroll</span></div><nav id="tabs" aria-label="The pages of HR"></nav><div class="sd-foot" id="sd_foot"></div></aside>
   <div class="mn">
   <div class="nav-shade" id="nav_shade"></div>
-  <div class="bar">
-    <button class="nav-tog" id="nav_tog" type="button" aria-label="Menu" aria-controls="side" aria-expanded="true"><i></i><i></i><i></i></button>
-    <button class="nav-back" id="nav_back" type="button" title="One step back (Alt + ←)" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
-    <button class="fd-open" id="find_open" type="button" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search a page, an employee, an action…</span><kbd>Ctrl K</kbd></button>
-    <select id="org_pick" class="dz-pill" style="font-weight:700;background:#EFF6FF;color:#1E40AF;border:1px solid #BFDBFE;" hidden title="Switch Client Organization"></select>
-    <select id="site_pick" class="dz-pill" aria-label="Site" hidden></select>
-    <select id="lang_pick" class="dz-pill" data-noi18n aria-label="Language of the web" title="Language of the web – for you only (the phone app has its own)" hidden><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिंदी</option></select>
-    <span class="who2" id="who2"></span>
-    <button class="top-b ask" id="ask_open" type="button" title="Ask how to do something in HR – in Marathi, Hindi or English" aria-controls="ask_panel" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.6.3-1 .9-1 1.6v.4"/><path d="M12 16.6h.01"/></svg>Ask</button>
-    <button class="top-b out" id="log_out" type="button" title="Sign out on this computer">Log out</button>
-  </div>
-  <section id="p_saas_portal" hidden style="margin-top:14px;"></section>
-  <div id="client_hrms_view">
+  <div class="bar"><button class="nav-tog" id="nav_tog" type="button" aria-label="Menu" aria-controls="side" aria-expanded="true"><i></i><i></i><i></i></button><button class="nav-back" id="nav_back" type="button" title="One step back (Alt + ←)" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button><button class="fd-open" id="find_open" type="button" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search a page, an employee, an action…</span><kbd>Ctrl K</kbd></button><select id="site_pick" class="dz-pill" aria-label="Site" hidden></select><select id="lang_pick" class="dz-pill" data-noi18n aria-label="Language of the web" title="Language of the web – for you only (the phone app has its own)" hidden><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिंदी</option></select><span class="who2" id="who2"></span><button class="top-b ask" id="ask_open" type="button" title="Ask how to do something in HR – in Marathi, Hindi or English" aria-controls="ask_panel" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.6.3-1 .9-1 1.6v.4"/><path d="M12 16.6h.01"/></svg>Ask</button><button class="top-b" id="go_erp" type="button" title="Back to the ERP of the site – Machinery, Store, Engineering, Purchase" hidden>‹ ERP</button><button class="top-b" id="go_portal" type="button" title="Back to the Portal – the other modules and sites" hidden>‹ Portal</button><button class="top-b out" id="log_out" type="button" title="Sign out of the ERP on this computer" hidden>Log out</button></div>
   <div class="dz-top" id="p_head"><div><h2 id="p_title"></h2><small id="p_sub"></small></div><div class="dz-pills"><span id="p_tools" style="display:contents"></span></div></div>
   <nav class="bk-nav" id="p_booknav" aria-label="Rule Book" hidden></nav>
   <div id="all_box" hidden></div>
@@ -516,12 +585,15 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
   <section id="p_15" hidden></section>
   <section id="p_rep" hidden></section>
   <section id="p_ai" hidden></section>
+  <section id="p_track" hidden></section>
+  <section id="p_flow" hidden></section>
+  <section id="p_team" hidden></section>
+  <section id="p_newemp" hidden></section>
   <section id="p_month" hidden></section>
   <section id="p_roll" hidden></section>
   <section id="p_att" hidden></section>
   <section id="p_mus" hidden></section>
   <section id="p_mast" hidden><div id="m_two"></div></section>
-  </div>
   </div>
 </div>
 <!-- (13-11-2026) Ctrl K: one box that finds a page, an employee (name, code, mobile, e-mail), a department, a designation or an action – find.js -->
@@ -574,7 +646,7 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
         <div class="pick"><label for="f_boss">Reports to</label><input id="f_boss" autocomplete="off" placeholder="Type a name"><div id="f_boss_list" hidden></div></div>
         <div><label for="f_join">Active from (joining date)</label><input id="f_join" type="date"></div>
         <div class="add-only"><label for="f_etype">Employment type</label><select id="f_etype"><option value="">– choose –</option></select></div>
-        <div><label>Relieving date</label><input id="f_left" disabled placeholder="set by “Relieve…” on his page"></div>
+        <div><label for="f_left">Relieving date</label><input id="f_left" type="date" title="When he leaves: the date – after Save, the reason is asked and he is relieved"></div>
         <div class="two" id="f_why_box" hidden><label for="f_why">Why are the date of birth / joining date changed? *</label><input id="f_why" maxlength="200" autocomplete="off" placeholder="e.g. wrong year typed – corrected from his Aadhaar"></div>
       </div>
       <div class="grid g3 fm-sec" data-step="3" hidden>
@@ -637,6 +709,9 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
 
 <div class="dlg" id="dlg_docs" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="o_title">
   <h2 id="o_title"></h2><p class="warn" id="o_miss" hidden></p>
+  <div class="ep-row" id="o_ai_bar" hidden><button class="sec" id="o_ai_one" type="button">✦ Add with AI – one by one</button><button class="sec" id="o_ai_all" type="button">✦ Add with AI – all at once</button></div>
+  <div id="o_ai" hidden></div>
+  <div id="o_hand">
   <div class="grid">
     <div><label for="o_kind">Kind of document</label><select id="o_kind"></select></div>
     <div><label for="o_number">Its number (if any)</label><input id="o_number" maxlength="40" autocomplete="off"></div>
@@ -650,6 +725,7 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
   <label style="margin-top:16px">Attached</label><ul class="hist" id="o_rows"></ul><p class="muted" id="o_none" hidden>No document attached yet.</p>
   <div id="o_na_box" hidden><label style="margin-top:16px">Not applicable to him</label><ul class="hist" id="o_na"></ul><div class="grid" id="o_na_form"><div><label for="o_na_kind">Paper</label><select id="o_na_kind"></select></div><div class="two"><label for="o_na_why">Why it does not apply to him</label><input id="o_na_why" maxlength="200" autocomplete="off" placeholder="e.g. he has no PAN card; he never drives"></div></div>
     <div class="ep-row"><button class="sec sm" id="o_na_add" type="button">Mark not applicable</button><button class="sec sm" id="o_ev" type="button">What happened to his papers</button></div><ul class="hist" id="o_evs" hidden></ul></div>
+  </div>
   <div class="acts"><button class="pri" type="button" data-close="dlg_docs">Close</button></div>
 </div></div>
 
@@ -747,6 +823,7 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
 
 <p id="toast" role="status" hidden></p>
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="gmap.js"></script>
 <script src="i18n.js"></script>
 <script src="dash.js"></script>
 <script src="prof.js"></script>
@@ -758,6 +835,10 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
 <script src="pay.js"></script>
 <script src="reports.js"></script>
 <script src="ai.js"></script>
+<script src="track.js"></script>
+<script src="flows.js"></script>
+<script src="team.js"></script>
+<script src="newemp.js"></script>
 <script src="pay5.js"></script>
 <script src="addemp.js"></script>
 <script src="empsheet.js"></script>
@@ -765,7 +846,6 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
 <script src="att.js"></script>
 <script src="mus.js"></script>
 <script src="allsites.js"></script>
-<script src="portal.js"></script>
 <script src="hr.js"></script>
 <script src="ask.js"></script>
 <script src="hsb.js"></script>
@@ -810,113 +890,28 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
     [en, mr, hi].forEach(function (t, i) { if (!t) return; if (i) b.appendChild(document.createElement('br')); b.appendChild(document.createTextNode(t)); });
     b.hidden = false; $('go').hidden = !(link && PORTAL); $('link').href = PORTAL ? PORTAL + '/' : '#'; if (EMBED) $('link').target = '_top';
   }
-  var ROLE = { super: 'SaaS Superadmin', admin: 'Client HR Admin', user: 'Client HR User', self: 'Employee' };
-  function show(me) {
+  var PAYW = [['HR is paused: your company\'s HR subscription is not paid. Your company\'s admin pays it in the Sketchline app (Home → HR). Nothing is lost.',
+      'HR थांबले आहे: तुमच्या कंपनीचे HR subscription भरलेले नाही. कंपनीचे admin ते Sketchline app मध्ये (Home → HR) भरतील. काहीही हरवलेले नाही.',
+      'HR रुका हुआ है: आपकी कंपनी का HR subscription नहीं भरा गया। कंपनी के admin इसे Sketchline app में (Home → HR) भरेंगे। कुछ भी खोया नहीं है।'],
+    ['HR is paused: your HR subscription is not paid. Pay it in the Sketchline app (Home → HR). Nothing is lost.',
+      'HR थांबले आहे: तुमचे HR subscription भरलेले नाही. ते Sketchline app मध्ये (Home → HR) भरा. काहीही हरवलेले नाही.',
+      'HR रुका हुआ है: आपका HR subscription नहीं भरा गया। इसे Sketchline app में (Home → HR) भरें। कुछ भी खोया नहीं है।']];      // (27-11-2026) the same words as lib/paygate.js
+  var ROLE = { super: 'Super Admin', admin: 'HR Admin', user: 'HR User' };
+  var roleName = function (me) { return me.user.ho ? 'HO HR' : (ROLE[me.user.role] || me.user.role); };      // (20-11-2026) the HO HR works as the Super Admin – named as himself
+  function show(me, stale) {
+    /* (27-11-2026, the Portal's step 16) HR's subscription not paid, grace over: the message instead of the page (pay in the app) */
+    if (me.pay && me.pay.s === 'paused') { PORTAL = me.portal || PORTAL; return msg(PAYW[me.pay.who === 'employee' ? 1 : 0][0], PAYW[me.pay.who === 'employee' ? 1 : 0][1], PAYW[me.pay.who === 'employee' ? 1 : 0][2], true); }
     S.me = me; PORTAL = me.portal || PORTAL; if (!AS) try { localStorage.setItem('rcl_hr_site', me.site); sessionStorage.removeItem('rcl_hr_hops'); } catch (e) { /* asked again next time */ }
     $('bad').hidden = true; $('go').hidden = true; $('state').hidden = false; $('state').textContent = BUILT;
-    
-    // Set Tenant Badge in sidebar
-    var tBadge = $('sd_tenant_badge');
-    if (tBadge) {
-      var orgName = me.organization?.name || 'ONECLICK HRMS';
-      tBadge.textContent = '🏢 ' + orgName;
-    }
-
     sitePick(me); langPick(me);
-
-    // Superadmin SaaS Owner Central setup
-    var isSuper = me.user && me.user.role === 'super';
-    var ownerNav = $('sd_owner_nav');
-    var orgPick = $('org_pick');
-
-    if (isSuper) {
-      if (ownerNav) ownerNav.hidden = false;
-      if (orgPick && me.all_organizations && me.all_organizations.length) {
-        orgPick.textContent = '';
-        me.all_organizations.forEach(function (org) {
-          var opt = document.createElement('option');
-          opt.value = org.id;
-          opt.textContent = '🏢 ' + org.name + ' (' + org.code + ')';
-          if (org.id === me.organization?.id) opt.selected = true;
-          orgPick.appendChild(opt);
-        });
-        orgPick.hidden = false;
-        orgPick.onchange = function () {
-          var selOrgId = orgPick.value;
-          if (!selOrgId || selOrgId === me.organization?.id) return;
-          orgPick.disabled = true;
-          api('api/portal/switch-tenant', { organization_id: selOrgId }).then(function () {
-            location.reload();
-          }).catch(function (err) {
-            orgPick.disabled = false;
-            alert('Failed to switch tenant: ' + err.message);
-          });
-        };
-      }
-
-      var toggleBtn = $('btn_toggle_owner_portal');
-      if (toggleBtn) {
-        toggleBtn.onclick = function () {
-          toggleOwnerPortal(true);
-        };
-      }
-    }
-
-    // Determine initial view: if super and not specifically asking for an HR page, open Owner Central!
-    var targetPage = hashArg('page');
-    if (isSuper && (!targetPage || targetPage === 'portal')) {
-      $('start').hidden = true;
-      document.body.classList.add('in');
-      $('who2').textContent = me.user.name + ' · SaaS Owner · Super Admin';
-      toggleOwnerPortal(true);
-    } else {
-      if (window.HR) {
-        $('start').hidden = true;
-        document.body.classList.add('in');
-        $('who2').textContent = me.user.name + ' · ' + (me.siteName || me.site) + ' · ' + (ROLE[me.user.role] || me.user.role);
-        var sf = $('sd_foot'); sf.textContent = '';
-        var sb = document.createElement('b'); sb.textContent = me.siteName || me.site;
-        sf.appendChild(sb);
-        sf.appendChild(document.createTextNode(me.user.name + ' · ' + (ROLE[me.user.role] || me.user.role)));
-        window.HR.open(me, targetPage);
-      }
-    }
-
+    if (window.HR) { $('start').hidden = true; document.body.classList.add('in'); $('who2').textContent = me.user.name + ' · ' + (me.siteName || me.site) + ' · ' + roleName(me); var sf = $('sd_foot'); sf.textContent = ''; var sb = document.createElement('b'); sb.textContent = me.siteName || me.site; sf.appendChild(sb); sf.appendChild(document.createTextNode(me.user.name + ' · ' + roleName(me))); window.HR.open(me, hashArg('page')); }
     outButtons();
     var ak = $('ask_open'); if (ak) { ak.hidden = !!AS || me.user.role === 'self' || !window.HRASK; ak.onclick = function () { window.HRASK.toggle(); }; }      // (19-11-2026) "Ask"
     var w = $('who'); w.textContent = ''; var b = document.createElement('b'); b.textContent = me.user.name; w.appendChild(b);
-    w.appendChild(document.createTextNode(' · ' + (me.siteName || me.site) + ' · ' + (ROLE[me.user.role] || me.user.role))); w.hidden = false;
+    w.appendChild(document.createTextNode(' · ' + (me.siteName || me.site) + ' · ' + roleName(me))); w.hidden = false;
     if (AS) return;      // ("All sites") the page around this one keeps the sign-in fresh
     if (window.HRALL) window.HRALL.start(hashArg('page') || 'dashboard');
-    renewStart();
-  }
-
-  function toggleOwnerPortal(open) {
-    var portalSec = $('p_saas_portal');
-    var hrmsView = $('client_hrms_view');
-    var side = $('side');
-    var bar = document.querySelector('.mn > .bar');
-    if (!portalSec) return;
-
-    if (open) {
-      document.body.classList.add('in-owner-portal');
-      portalSec.hidden = false;
-      if (hrmsView) hrmsView.hidden = true;
-      if (side) side.style.display = 'none';
-      if (bar) bar.style.display = 'none';
-      if (window.SAAS_PORTAL) {
-        window.SAAS_PORTAL.open(portalSec);
-      }
-    } else {
-      document.body.classList.remove('in-owner-portal');
-      portalSec.hidden = true;
-      if (hrmsView) hrmsView.hidden = false;
-      if (side) side.style.display = '';
-      if (bar) bar.style.display = '';
-      if (window.HR) {
-        window.HR.open(S.me, 'employees');
-      }
-    }
+    renewStart(stale);
   }
   /* THE SITE IS CHOSEN HERE TOO (12-11-2026: "HR MADHE PN SITE SELECT KARAYCHA OPTION DE"): the sites are the Portal's (VTR, HO,
    * 18B …) – HR only chooses among those where this person has HR. Another site = a new ticket of the Portal for it, then the
@@ -981,13 +976,14 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
     window.HRNAV = { picked: function () { if (isOpen()) set(false); }, open: function () { set(true); }, isOpen: isOpen };
   })();
   function outButtons() {
-    var lo = $('log_out'); if (!lo) return;
-    lo.hidden = false;
+    var gp = $('go_portal'), lo = $('log_out'); if (!gp || !lo) return; gp.hidden = lo.hidden = EMBED || !PORTAL;
+    // "‹ ERP": HR is served under the ERP's own address (<main>/hr/) – its start page is the ERP of the site
+    var ge = $('go_erp'), main = /\/hr\/$/.test(BASE) ? BASE.replace(/hr\/$/, '') : ''; if (ge) { ge.hidden = EMBED || !main; ge.onclick = function () { location.href = main; }; }
+    gp.onclick = function () { location.href = PORTAL + '/'; };
     lo.onclick = function () {
-      lo.disabled = true; lo.textContent = 'Signing out…'; clearInterval(renewT); renewT = 0; S.me = null;
-      api('api/logout', {}).catch(function () {}).then(function () {
-        location.reload();
-      });
+      lo.disabled = gp.disabled = true; lo.textContent = 'Signing out…'; clearInterval(renewT); renewT = 0; S.me = null;
+      var away = function () { location.href = PORTAL + '/'; }, portalOut = function () { return fetch(PORTAL + '/api/auth', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-RCL': '1' }, body: JSON.stringify({ action: 'logout' }) }).catch(function () { /* the Portal asks for the sign-in anyway when its own has ended */ }); };
+      api('api/logout', {}).catch(function () { /* HR's sign-in ends by itself in 15 minutes */ }).then(portalOut).then(away, away);
     };
   }
   function toPortal(path) {
@@ -1019,12 +1015,16 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
       }, function (e) { msg(e.message, 'HR उघडता आले नाही.', 'HR खुल नहीं सका।', true); });
     }, function () { msg(NONET[0], NONET[1], NONET[2], false); });
   }
-  /* THE SIGN-IN IS KEPT FRESH: an HR sign-in lasts 15 minutes. Every 10 minutes – and when the page comes back after a pause – the
-   * page asks the Portal for a fresh ticket and signs in again with it. Whom the Super Admin removed gets none: the sign-in ends
+  /* THE SIGN-IN IS KEPT FRESH: an HR sign-in lasts 15 minutes; the page asks the Portal for a fresh ticket and signs in again with it.
+   * (23-11-2026, asked: "15 minute che theu nko lagech hoyla haw") WHAT THE SUPER ADMIN GIVES OR TAKES IN THE PORTAL REACHES AN OPEN
+   * PAGE AT ONCE: a fresh ticket – with what the Portal gives him NOW – when the page opens on a sign-in it had, when it comes back
+   * into view (another tab or window, after 15 seconds), and every minute while it is seen (it was 10 minutes); when the ticket brings
+   * other pages or things he may do, the page reads them again (HR.refresh). Whom the Super Admin removed gets none: the sign-in ends
    * and the page says so. A tab in the background does not renew. No answer: tried again in 2 minutes. */
-  var RENEW_MS = 10 * 60000, renewAt = 0, renewT = 0, renewing = false;
-  function renewStart() { renewAt = Date.now(); clearInterval(renewT); renewT = setInterval(function () { if (!document.hidden && Date.now() - renewAt >= RENEW_MS) renew(); }, 30000); }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.me && renewT && Date.now() - renewAt >= RENEW_MS) renew(); });
+  var RENEW_MS = 60000, BACK_MS = 15000, renewAt = 0, renewT = 0, renewing = false;
+  function renewStart(now) { renewAt = Date.now(); clearInterval(renewT); renewT = setInterval(function () { if (!document.hidden && Date.now() - renewAt >= RENEW_MS) renew(); }, 15000); if (now) renew(); }
+  var backAgain = function () { if (!document.hidden && S.me && renewT && Date.now() - renewAt >= BACK_MS) renew(); };
+  document.addEventListener('visibilitychange', backAgain); window.addEventListener('focus', backAgain);
   function renew() {
     if (renewing || !S.me || !PORTAL) return; renewing = true;
     var later = function () { renewAt = Date.now() - RENEW_MS + 2 * 60000; }, done = function () { renewing = false; };
@@ -1034,7 +1034,11 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
         clearInterval(renewT); renewT = 0; S.me = null;
         return api('api/logout', {}).catch(function () {}).then(function () { if (x.j.code === 'noaccess') msg('You no longer have HR on this site – ask the Super Admin.', 'या site वर तुम्हाला आता HR दिलेले नाही – Super Admin ला विचारा.', 'इस site पर अब आपको HR नहीं दिया गया है – Super Admin से पूछें।', false); else msg(ENDED[0], ENDED[1], ENDED[2], true); });
       }
-      return api('api/sso', { ticket: x.j.ticket, renew: 1 }).then(function (r) { renewAt = Date.now(); if (!S.me) return; if (String(r.user.email).toLowerCase() !== String(S.me.user.email).toLowerCase()) { location.reload(); return; } show(r); });
+      return api('api/sso', { ticket: x.j.ticket, renew: 1 }).then(function (r) { renewAt = Date.now(); if (!S.me) return; if (String(r.user.email).toLowerCase() !== String(S.me.user.email).toLowerCase()) { location.reload(); return; }
+        // (23-11-2026) every minute now: the top of the page is drawn again only when something of it changed (an open list stays open)
+        var top = function (m) { return JSON.stringify([m.site, m.siteName, m.user && m.user.name, m.user && m.user.role, m.sites, m.mods]); };
+        if (top(r) !== top(S.me)) show(r); else { S.me = r; renewStart(); }
+        if (window.HR && window.HR.refresh) window.HR.refresh(); });
     }).catch(later).then(done, done);
   }
   window.HRAPI = api; window.HRMSG = function (t) { msg(t, '', '', false); };
@@ -1061,65 +1065,24 @@ body.in .ep-do .danger{background:#FDECEE;border-color:#F9D0D5;color:#B20018;bor
     var site = hashArg('site').toUpperCase(), who = hashArg('u').toLowerCase();
     return api('api/me').then(function (me) {
       PORTAL = me.portal || '';
-      if (me.signedIn && (!site || site === me.site) && (!who || who === String(me.user.email).toLowerCase())) return show(me);
-      if (EMBED || site) return signIn(site || (me.signedIn ? me.site : '') || lastSite(), who);
-      // Standalone Cloudflare Hosting: Show Direct Login Box
-      $('state').textContent = 'Please sign in to continue';
-      var lbox = $('login_box');
-      if (lbox) {
-        lbox.style.display = 'block';
-        var turnstileToken = '';
-        fetch('/api/turnstile-config').then(function(r) { return r.json(); }).then(function(c) {
-          if (c.siteKey && window.turnstile) {
-            window.turnstile.render('#turnstile_box', {
-              sitekey: c.siteKey,
-              callback: function(token) { turnstileToken = token; }
-            });
-          }
-        }).catch(function() {});
-        $('btn_login').onclick = function() {
-          var em = ($('l_email').value || '').trim();
-          var pw = ($('l_pwd').value || '');
-          if (!em || !pw) {
-            $('bad').textContent = 'Please enter both email and password.';
-            $('bad').hidden = false;
-            return;
-          }
-          $('btn_login').disabled = true;
-          $('btn_login').textContent = 'Signing In…';
-          $('bad').hidden = true;
-          fetch('/api/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: em, password: pw, turnstileToken: turnstileToken })
-          }).then(function(res) { return res.json().then(function(j) { return { ok: res.ok, j: j }; }); })
-          .then(function(res) {
-            if (!res.ok || res.j.error) {
-              $('bad').textContent = res.j.error || 'Login failed.';
-              $('bad').hidden = false;
-              $('btn_login').disabled = false;
-              $('btn_login').textContent = 'Sign In to HRMS';
-              return;
-            }
-            location.reload();
-          }).catch(function(err) {
-            $('bad').textContent = err.message || 'Network error.';
-            $('bad').hidden = false;
-            $('btn_login').disabled = false;
-            $('btn_login').textContent = 'Sign In to HRMS';
-          });
-        };
-      }
+      if (me.signedIn && (!site || site === me.site) && (!who || who === String(me.user.email).toLowerCase())) return show(me, true);      // (23-11-2026) a sign-in it had: freshened at once
+      var next = function () { var s = site || (me.signedIn ? me.site : '') || lastSite(); if (EMBED || s) return signIn(s, who); toPortal('/'); };
+      return me.signedIn ? api('api/logout', {}).catch(function () {}).then(next) : next();
     }, function (e) { msg(e.message, '', '', false); });
   }
   if (!OUT) start();      // (on its way to the whole window: nothing is asked from inside the frame)
 })();
 </script>
 <script>
-// Universal ONECLICK HRMS Platform Branding
+/* (14-11-2026, asked: "aple app ch name change kraych aahe ani logo pn – Sketchline Lion … super admin multiple changes kru shakel,
+ * pratek weli code change krne garjech nahi") THE PRODUCT'S NAME comes from the Portal's "Branding" (rcl-portal /api/brand, at the one
+ * address): asked once when the page opens. Until it answers – and where the Portal is not at this address – the built-in
+ * "Sketchline" stays. It is written as text only. */
 (function () {
-  document.title = 'ONECLICK HRMS – Intelligent Multi-Tenant Human Resource Management System';
-  [].forEach.call(document.querySelectorAll('.pb-name'), function (e) { e.textContent = 'ONECLICK HRMS'; });
+  try { fetch('/portal/api/brand', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+    if (!v || typeof v.name !== 'string' || !v.name.trim()) return; var n = v.name.trim().slice(0, 60);
+    document.title = 'HR – ' + n; [].forEach.call(document.querySelectorAll('.pb-name'), function (e) { e.textContent = n; });
+  }).catch(function () {}); } catch (e) { /* the built-in name stays */ }
 })();
 </script>
 </body>

@@ -61,6 +61,43 @@
   }
   function who(list) { return (list || []).map(function (p) { return p.role ? roleName(p.role) : p.email + (p.stand_in ? ' (or ' + p.stand_in + ')' : ''); }).join(' or '); }
 
+  /* (21-11-2026, asked: "policy pages khup kami samjutiche aahet … current konti policy chalu, konala chalu – all asel tr all, ek jri
+   * miss asel tr partial … new policy add or lagu krtana pop madhun confirmations … kontya policy madhun kay hotey, kay kel ki kay
+   * hotey he pn proper samjayla haw") THE RULE BOOK SAYS IT PLAINLY: what is in force today and for how many; what a policy of this
+   * kind does; what each button does; and every step that changes something is confirmed in a sheet that says what will happen. */
+  var MEANS = {
+    attendance: 'It decides from the hours worked whether a day is a full day, a half day or absent.',
+    late: 'It decides from when a person is late or gone early, and what that costs him.',
+    weekoff: 'It decides which days of the week are off. A day off is not absent and needs no leave.',
+    leave: 'It decides how leave is earned. An approved leave is paid only while the balance has it – with no balance the day stays absent.',
+    compoff: 'It decides what a person gets for work on a weekly off or a holiday.',
+    overtime: 'It decides from when extra time counts as overtime and what it gives.' };
+  var HOW = [['+ New policy', 'It only makes the policy. Nothing changes for anybody until it is given.'],
+    ['Change… (the site\'s own policy)', 'Everybody of the site without a policy of his own gets it from the date – also every new employee.'],
+    ['Give to people…', 'Only the people ticked get it from the date. Their own policy counts before the site\'s.'],
+    ['Change from a date…', 'A new version of the same policy. Everybody who has it follows the new version from that date.'],
+    ['Close', 'It cannot be given any more. The people who have it keep it.']];
+  // the state of a kind today: for everybody (all), for some (partial), for nobody (off)
+  function stateOf(kind) {
+    var r = V.data, def = r.defaults[kind] || {}, c = (r.counts || {})[kind] || { total: 0, site: 0, own: 0, none: 0 };
+    if (def.policy_id) return { key: c.own || c.none ? 'partial' : 'all', c: c, def: def };
+    return { key: c.own ? 'partial' : 'off', c: c, def: def };
+  }
+  function stChip(st) { return el('span', 'rb-st ' + st.key, st.key === 'all' ? 'All' : st.key === 'partial' ? 'Partial' : 'Not in force'); }
+  function ppl(n) { return n + (n === 1 ? ' person' : ' people'); }
+  /* THE CONFIRMATION: what will be done, line by line, a warning where days gone are counted again, and only then the step.
+   * rows: [[label, text]]; warn: a text or ''; fn(done, fail) does it. */
+  function confirmStep(title, rows, warn, okText, fn, red) {
+    var d = sheet(title, 'Read it once – it is done only when you confirm.'); d.body.parentNode.classList.add('rb-cf');
+    var dl = el('dl', 'rb-cfl'); rows.forEach(function (x) { if (!x || !x[1]) return; dl.appendChild(el('dt', '', x[0])); dl.appendChild(el('dd', '', x[1])); }); d.body.appendChild(dl);
+    if (warn) { var w = el('div', 'rb-warn'); w.appendChild(el('b', '', 'Please note')); w.appendChild(el('p', '', warn)); d.body.appendChild(w); }
+    d.acts.appendChild(btn('sec', 'No, go back', d.close));
+    var ok = btn(red ? 'pri del' : 'pri', okText, function () { ok.disabled = true; d.err(''); fn(function () { d.close(); }, function (e) { ok.disabled = false; d.err(e && e.message ? e.message : 'HR did not answer – try again.'); }); }); d.acts.appendChild(ok); ok.focus();
+  }
+  var PAST = 'The date is before today: every day from that date is counted again by this policy. Attendance, leave balances and the pay of a month that is still open change for these people.';
+  function pastWarn(day) { return day && day < today() ? PAST : ''; }
+  var kindName = function (k) { return ((V.data.kinds || []).filter(function (x) { return x.key === k; })[0] || {}).name || k; };
+
   /* ───────── the page ───────── */
   function load() { api('rbList').then(function (r) { V.data = r; draw(); }, function (e) { var root = $('p_book'); root.textContent = ''; root.appendChild(el('p', 'none', e && e.message ? e.message : 'HR did not answer – try again.')); }); }
   function draw() {
@@ -69,8 +106,8 @@
     if (!r.ready) { var n = el('div', 'rb-off'); n.appendChild(el('b', '', 'The Rule Book is not set up yet')); n.appendChild(el('p', '', r.note || '')); n.appendChild(el('p', 'muted', 'Until then attendance, leave and pay go on exactly as they do today.')); root.appendChild(n); return; }
     var wrap = el('div', 'rb'), side = el('aside', 'rb-side'), main = el('div', 'rb-main');
     r.kinds.forEach(function (k) {
-      var n = r.policies.filter(function (p) { return p.kind === k.key; }).length, b = btn('rb-k' + (V.kind === k.key ? ' on' : ''), '', function () { V.kind = k.key; V.view = 'policies'; V.people = null; V.picked = {}; draw(); });
-      var t = el('span'); t.appendChild(el('b', '', k.name)); t.appendChild(el('small', '', HINT[k.key])); b.appendChild(t); b.appendChild(el('em', '', n)); if (V.kind === k.key) b.setAttribute('aria-current', 'true'); side.appendChild(b);
+      var n = r.policies.filter(function (p) { return p.kind === k.key; }).length, b = btn('rb-k' + (V.kind === k.key ? ' on' : ''), '', function () { V.kind = k.key; V.view = 'policies'; V.people = null; V.picked = {}; V.only = ''; draw(); });
+      var t = el('span'); t.appendChild(el('b', '', k.name)); t.appendChild(el('small', '', HINT[k.key])); b.appendChild(t); var sk = stateOf(k.key); b.appendChild(el('i', 'rb-dot ' + sk.key)); b.title = sk.key === 'all' ? 'In force for everybody' : sk.key === 'partial' ? 'In force for some people only' : 'No policy of the Rule Book in force'; b.appendChild(el('em', '', n)); if (V.kind === k.key) b.setAttribute('aria-current', 'true'); side.appendChild(b);
     });
     wrap.appendChild(side); wrap.appendChild(main); root.appendChild(wrap);
     var tabs = el('div', 'rb-tabs'); [['policies', 'Policies'], ['people', 'Who has which']].forEach(function (x) { var b = btn(V.view === x[0] ? 'on' : '', x[1], function () { V.view = x[0]; draw(); }); tabs.appendChild(b); }); main.appendChild(tabs);
@@ -78,10 +115,18 @@
   }
   function policies(main) {
     var r = V.data, list = r.policies.filter(function (p) { return p.kind === V.kind; }), def = r.defaults[V.kind] || {};
-    // what this site gives to everybody
-    var top = el('div', 'rb-site'), t = el('div'); t.appendChild(el('small', '', 'This site gives to everybody')); t.appendChild(el('b', '', def.policy_id ? nameOf(def.policy_id) || 'a policy not open for this site' : 'No policy of the Rule Book – the site\'s rules of before count'));
+    // IN FORCE TODAY: which policy, since when, and for whom – All / Partial / Not in force
+    var st = stateOf(V.kind), c = st.c, top = el('div', 'rb-now ' + st.key), t = el('div', 'rb-now-t'), hd = el('div', 'rb-now-h'); hd.appendChild(el('small', '', 'In force on this site today')); hd.appendChild(stChip(st)); t.appendChild(hd);
+    t.appendChild(el('b', '', def.policy_id ? nameOf(def.policy_id) || 'a policy not open for this site' : 'No policy of the Rule Book – the site\'s rules of before count'));
     if (def.policy_id) t.appendChild(el('span', '', 'since ' + dmy(def.valid_from))); if (def.next) t.appendChild(el('span', 'next', 'from ' + dmy(def.next.valid_from) + ': ' + (def.next.policy_id ? nameOf(def.next.policy_id) : 'none')));
+    var cnt = el('div', 'rb-cnt'), cell = function (n, label, only, cls) { var b = btn('rb-c ' + (cls || ''), '', function () { V.view = 'people'; V.only = only; draw(); }); b.appendChild(el('b', '', n)); b.appendChild(el('small', '', label)); cnt.appendChild(b); };
+    cell(c.total, 'Working on this site', ''); cell(c.site, 'By the site\'s policy', 'site', 'ok'); cell(c.own, 'By a policy of their own', 'person', c.own ? 'warn' : ''); cell(c.none, 'By no policy – the rules of before', 'none', c.none && (def.policy_id || c.own) ? 'warn' : ''); t.appendChild(cnt);
+    t.appendChild(el('p', 'rb-say', st.key === 'all' ? 'Everybody of this site follows this policy.' : st.key === 'partial' ? (def.policy_id ? 'Not everybody follows the site\'s policy – press a number to see who.' : 'Only some people have a policy of this kind – the others follow the rules of before. Press a number to see who.') : 'Nobody has a policy of this kind – the rules of before count for everybody.'));
     top.appendChild(t); if (r.can.give) top.appendChild(btn('st-btn', 'Change…', function () { giveSite(); })); main.appendChild(top);
+    // what a policy of this kind does, and what each button does
+    var how = el('div', 'rb-how'), hw = el('div'); hw.appendChild(el('small', '', 'What this policy does')); hw.appendChild(el('p', '', MEANS[V.kind] || '')); how.appendChild(hw);
+    var hd2 = el('details'); hd2.appendChild(el('summary', '', 'What each button does')); var hl = el('dl'); HOW.forEach(function (x) { hl.appendChild(el('dt', '', x[0])); hl.appendChild(el('dd', '', x[1])); }); hd2.appendChild(hl);
+    hd2.appendChild(el('p', 'muted', 'A date before today counts the days from that date again. A month approved by the HO HR is never changed.')); how.appendChild(hd2); main.appendChild(how);
     if (!def.policy_id && OLDK[V.kind]) {
       var ol = oldLines(V.kind, r.old || {}), ob = el('div', 'rb-warn rb-old'); ob.appendChild(el('b', '', 'The site\'s rules of before – they count now'));
       if (ol.length) { var odl = el('dl'); ol.forEach(function (x) { odl.appendChild(el('dt', '', x[0])); odl.appendChild(el('dd', '', x[1])); }); ob.appendChild(odl); } else ob.appendChild(el('p', '', 'None set – nothing of this kind is applied.'));
@@ -92,7 +137,7 @@
     list.forEach(function (p) {
       var c = el('div', 'rb-card' + (p.active ? '' : ' closed')), h = el('div', 'rb-h'), nm = el('div'); nm.appendChild(el('b', '', p.name));
       nm.appendChild(el('small', '', p.valid_from ? 'version of ' + dmy(p.valid_from) + (p.versions.length > 1 ? ' · ' + p.versions.length + ' versions' : '') : 'starts ' + dmy((p.versions[p.versions.length - 1] || {}).valid_from)));
-      h.appendChild(nm); var tags = el('div', 'rb-tags'); if (!p.active) tags.appendChild(el('span', 'st s-left', 'Closed')); if (def.policy_id === p.id) tags.appendChild(el('span', 'st s-active', 'The site\'s own')); if (p.people) tags.appendChild(el('span', 'st s-pending', p.people + (p.people === 1 ? ' person' : ' people'))); h.appendChild(tags); c.appendChild(h);
+      h.appendChild(nm); var tags = el('div', 'rb-tags'); if (!p.active) tags.appendChild(el('span', 'st s-left', 'Closed')); if (def.policy_id === p.id) tags.appendChild(el('span', 'st s-active', 'In force · the site\'s own')); if (p.people) tags.appendChild(el('span', 'st s-pending', 'Given to ' + ppl(p.people))); if (p.active && def.policy_id !== p.id && !p.people) tags.appendChild(el('span', 'st s-left', 'Not given to anybody')); h.appendChild(tags); c.appendChild(h);
       var body = p.body || (p.versions[p.versions.length - 1] || {}).body, au = p.auth || (p.versions[p.versions.length - 1] || {}).auth || {}, dl = el('dl'), ls = lines(p.kind, body);
       ls.forEach(function (x) { dl.appendChild(el('dt', '', x[0])); dl.appendChild(el('dd', '', x[1])); }); if (!ls.length) { dl.appendChild(el('dt', '', 'Says')); dl.appendChild(el('dd', '', 'nothing is applied')); }
       c.appendChild(dl);
@@ -100,8 +145,8 @@
       c.appendChild(el('p', 'rb-for', p.sites.length ? 'Site: ' + p.sites.map(siteName).join(', ') : 'Every site (an old policy)'));
       var f = el('div', 'rb-do');
       if (r.can.give && p.active && p.open) f.appendChild(btn('st-btn', 'Give to people…', function () { V.view = 'people'; V.want = p.id; draw(); }));
-      if (r.can.make) { f.appendChild(btn('st-btn', 'Change from a date…', function () { form(p); })); f.appendChild(btn('st-btn', p.active ? 'Close' : 'Open again', function () { api('rbClose', { id: p.id, active: !p.active }).then(function () { done(p.active ? 'Closed' : 'Open again', p.name); load(); }, fail); }));
-        if (!p.people && def.policy_id !== p.id) f.appendChild(btn('st-btn del', 'Delete', function () { if (!window.confirm('Delete "' + p.name + '"? Only a policy that was never given to anybody can be deleted.')) return; api('rbDelete', { id: p.id }).then(function () { done('Deleted', p.name); load(); }, fail); })); }
+      if (r.can.make) { f.appendChild(btn('st-btn', 'Change from a date…', function () { form(p); })); f.appendChild(btn('st-btn', p.active ? 'Close' : 'Open again', function () { confirmStep(p.active ? 'Close this policy?' : 'Open this policy again?', [['Policy', p.name], ['What happens', p.active ? 'It cannot be given to anybody any more. The people who have it today keep it – nothing changes for them.' : 'It can be given again. Nothing changes for anybody until it is given.']], p.active && def.policy_id === p.id ? 'It is the site\'s own policy: it stays in force for the site. To take it away from the site, use "Change…" at the top.' : '', p.active ? 'Yes, close it' : 'Yes, open it', function (ok, no) { api('rbClose', { id: p.id, active: !p.active }).then(function () { ok(); done(p.active ? 'Closed' : 'Open again', p.name); load(); }, no); }); }));
+        if (!p.people && def.policy_id !== p.id) f.appendChild(btn('st-btn del', 'Delete', function () { confirmStep('Delete this policy?', [['Policy', p.name], ['What happens', 'It leaves the Rule Book. Only a policy that was never given to anybody can be deleted – so nothing changes for anybody.']], '', 'Yes, delete it', function (ok, no) { api('rbDelete', { id: p.id }).then(function () { ok(); done('Deleted', p.name); load(); }, no); }, true); })); }
       c.appendChild(f);
       if (p.versions.length > 1) { var d = el('details', 'rb-ver'); d.appendChild(el('summary', '', 'Earlier and coming versions')); p.versions.forEach(function (v) { var row = el('p'); row.appendChild(el('b', '', 'From ' + dmy(v.valid_from))); row.appendChild(document.createTextNode(' – ' + (lines(p.kind, v.body).map(function (x) { return x[0] + ': ' + x[1]; }).join('; ') || 'nothing is applied') + ' · by ' + v.by)); d.appendChild(row); }); c.appendChild(d); }
       grid.appendChild(c);
@@ -118,14 +163,19 @@
     var from = el('input'); from.type = 'date'; from.value = today(); from.setAttribute('aria-label', 'From which day'); var why = el('input'); why.type = 'text'; why.maxLength = 200; why.placeholder = 'Reason (optional)'; why.setAttribute('aria-label', 'Reason');
     var give = btn('pri', 'Give to the ticked', function () {
       var ids = Object.keys(V.picked).filter(function (k) { return V.picked[k]; }); if (!ids.length) { toast('Tick at least one employee.', true); return; } if (!from.value) { toast('From: choose the day.', true); return; }
-      give.disabled = true; api('rbAssign', { kind: V.kind, policy_id: sel.value ? +sel.value : null, valid_from: from.value, employees: ids, reason: why.value }).then(function (x) { done('Given', x.given + (x.given === 1 ? ' employee' : ' employees') + ' · from ' + dmy(from.value)); V.people = null; V.picked = {}; V.want = null; load(); }, function (e) { give.disabled = false; fail(e); });
+      var pn = sel.value ? nameOf(+sel.value) : '', names = V.people.filter(function (e) { return V.picked[e.id]; }).map(function (e) { return e.name; });
+      confirmStep('Give this policy to ' + ppl(ids.length) + '?', [['Kind', kindName(V.kind)], ['Policy', pn || 'None of their own – back to the site\'s own policy'], ['From', dmy(from.value)], ['For', names.slice(0, 6).join(', ') + (names.length > 6 ? ' and ' + (names.length - 6) + ' more' : '')],
+        ['What happens', pn ? 'From that date these people follow this policy, not the site\'s. Everybody else stays as he is.' : 'From that date these people follow the site\'s own policy again.']], pastWarn(from.value), 'Yes, give it',
+        function (ok, no) { api('rbAssign', { kind: V.kind, policy_id: sel.value ? +sel.value : null, valid_from: from.value, employees: ids, reason: why.value }).then(function (x) { ok(); done('Given', x.given + (x.given === 1 ? ' employee' : ' employees') + ' · from ' + dmy(from.value)); V.people = null; V.picked = {}; V.want = null; load(); }, no); });
     });
-    if (r.can.give) { tools.appendChild(sel); tools.appendChild(from); tools.appendChild(why); tools.appendChild(give); } main.appendChild(tools);
+    if (r.can.give) { tools.appendChild(sel); tools.appendChild(from); tools.appendChild(why); tools.appendChild(give); }
+    var c = stateOf(V.kind).c, fl = el('div', 'rb-fl'); [['', 'Everybody', c.total], ['site', 'By the site\'s policy', c.site], ['person', 'By a policy of their own', c.own], ['none', 'By no policy', c.none]].forEach(function (x) { var b = btn('rb-f' + ((V.only || '') === x[0] ? ' on' : ''), '', function () { V.only = x[0]; draw(); }); b.appendChild(document.createTextNode(x[1] + ' ')); b.appendChild(el('b', '', x[2])); fl.appendChild(b); });
+    main.appendChild(fl); main.appendChild(tools);
     var box = el('div', 'box'), t = el('table'), th = el('thead'), hr = el('tr'), all = el('input'); all.type = 'checkbox'; all.setAttribute('aria-label', 'Tick everybody shown');
     var h0 = el('th'); if (r.can.give) h0.appendChild(all); hr.appendChild(h0); ['Employee', 'Category', 'Policy today', 'From'].forEach(function (x) { hr.appendChild(el('th', '', x)); }); th.appendChild(hr); t.appendChild(th); var tb = el('tbody'); t.appendChild(tb); box.appendChild(t); main.appendChild(box);
     var CAT = { staff: 'Staff', operator: 'Operator', driver: 'Driver', labour: 'Labour' };
     function rows() {
-      tb.textContent = ''; var f = V.q.trim().toLowerCase(), shown = V.people.filter(function (e) { return !f || e.name.toLowerCase().indexOf(f) > -1 || String(e.code).toLowerCase().indexOf(f) > -1; });
+      tb.textContent = ''; var f = V.q.trim().toLowerCase(), only = V.only || '', shown = V.people.filter(function (e) { return (!only || (e.from || 'none') === only) && (!f || e.name.toLowerCase().indexOf(f) > -1 || String(e.code).toLowerCase().indexOf(f) > -1); });
       shown.forEach(function (e) {
         var tr = el('tr'), c = el('td'), ck = el('input'); ck.type = 'checkbox'; ck.checked = !!V.picked[e.id]; ck.setAttribute('aria-label', 'Tick ' + e.name); ck.onchange = function () { V.picked[e.id] = ck.checked; count(); }; if (r.can.give) c.appendChild(ck); tr.appendChild(c);
         var nm = el('td', 'nm pwho'), bx = el('div'); bx.appendChild(el('b', '', e.name)); bx.appendChild(el('small', '', e.code)); nm.appendChild(bx); tr.appendChild(nm);
@@ -145,7 +195,13 @@
     var r = V.data, list = r.policies.filter(function (p) { return p.kind === V.kind && p.active && p.open; }), d = sheet('The site\'s own policy · ' + (r.kinds.filter(function (k) { return k.key === V.kind; })[0] || {}).name, 'Everybody of this site who has no policy of his own gets it – also every new employee. The days before the date keep what they had.');
     var g = el('div', 'grid'), sel = el('select'); var o0 = el('option', '', '– none: the site\'s rules of before –'); o0.value = ''; sel.appendChild(o0); list.forEach(function (p) { var o = el('option', '', p.name); o.value = p.id; sel.appendChild(o); }); sel.value = (r.defaults[V.kind] || {}).policy_id || '';
     var from = el('input'); from.type = 'date'; from.value = today(); field(g, 'Policy', sel); field(g, 'From which day', from); d.body.appendChild(g);
-    d.acts.appendChild(btn('sec', 'Cancel', d.close)); var ok = btn('pri', 'Save', function () { ok.disabled = true; api('rbDefault', { kind: V.kind, policy_id: sel.value ? +sel.value : null, valid_from: from.value }).then(function () { d.close(); done('Saved', 'The site\'s own policy · from ' + dmy(from.value)); V.people = null; load(); }, function (e) { ok.disabled = false; d.err(e.message); }); }); d.acts.appendChild(ok);
+    d.acts.appendChild(btn('sec', 'Cancel', d.close)); var ok = btn('pri', 'Continue', function () {
+      if (!from.value) { d.err('From which day: choose the day.'); return; } d.err('');
+      var c = stateOf(V.kind).c, pn = sel.value ? nameOf(+sel.value) : '', get = c.total - c.own;
+      confirmStep('Give this policy to the whole site?', [['Kind', kindName(V.kind)], ['Policy', pn || 'None – the site\'s rules of before'], ['From', dmy(from.value)], ['For', ppl(get) + ' of ' + c.total + ' – everybody without a policy of his own, and every new employee'],
+        ['Not for', c.own ? ppl(c.own) + ' with a policy of their own – they keep it' : ''], ['What happens', pn ? 'From that date their days are counted by this policy. The days before it keep what they had.' : 'From that date the site\'s rules of before count again for them.']], pastWarn(from.value), 'Yes, give it to the site',
+        function (yes, no) { api('rbDefault', { kind: V.kind, policy_id: sel.value ? +sel.value : null, valid_from: from.value }).then(function () { yes(); d.close(); done('Saved', 'The site\'s own policy · from ' + dmy(from.value)); V.people = null; load(); }, no); });
+    }); d.acts.appendChild(ok);
   }
 
   /* ───────── a new policy / a new version of one (Super Admin) ───────── */
@@ -187,8 +243,9 @@
   function pickIn(list, v) { var s = el('select'); list.forEach(function (x) { var o = el('option', '', x[1]); o.value = x[0]; s.appendChild(o); }); if (v !== undefined) s.value = String(v); return s; }
   function form(p) {
     var r = V.data, kind = p ? p.kind : V.kind, b = (p && (p.body || (p.versions[0] || {}).body)) || {}, au = (p && (p.auth || (p.versions[0] || {}).auth)) || { verify: [], approve: [] }, kn = (r.kinds.filter(function (k) { return k.key === kind; })[0] || {}).name;
-    var d = sheet(p ? 'Change "' + p.name + '" from a date' : 'New policy · ' + kn, p ? 'What is saved here counts FROM THE DATE below. The days before it keep the version they had.' : HINT[kind] + ' Choose from the lists – "Not applied" leaves a rule out.');
-    var g = el('div', 'grid g3'), name = el('input'); name.maxLength = 60; name.value = p ? p.name : ''; var from = el('input'); from.type = 'date'; from.value = today();
+    var cur = p && p.valid_from ? String(p.valid_from).slice(0, 10) : '';
+    var d = sheet(p ? 'Change "' + p.name + '" from a date' : 'New policy · ' + kn, p ? 'This is what counts today' + (cur ? ' – since ' + dmy(cur) : '') + '. Change what you need and save. Keep the date to correct this version; choose a later date when the change should start from that day.' : HINT[kind] + ' Choose from the lists – "Not applied" leaves a rule out.');
+    var g = el('div', 'grid g3'), name = el('input'); name.maxLength = 60; name.value = p ? p.name : ''; var from = el('input'); from.type = 'date'; from.value = cur || today();      // (21-11-2026, asked) the version of today WITH ITS DATE – not today's date
     // (18-11-2026, his correction) a policy is of its own site: a new one – the site open at the top; a new version keeps its site
     var forSite = el('div', 'rb-site1', (p && p.sites.length ? p.sites : [r.site]).map(siteName).join(', '));
     field(g, 'Name *', name); field(g, 'Counts from *', from); field(g, 'Site', forSite, p ? '' : 'The policy is only for this site – for another site, open that site at the top.'); d.body.appendChild(g);
@@ -232,10 +289,13 @@
     };
     var ver = step('Verify (may be left empty)', au.verify, 'nobody – it goes straight to approval'), app = step('Approve *', au.approve, 'choose at least one'); d.body.appendChild(ag);
     d.acts.appendChild(btn('sec', 'Cancel', d.close));
-    var ok = btn('pri', p ? 'Save the new version' : 'Save', function () {
+    var ok = btn('pri', 'Continue', function () {
       var body = {}; Object.keys(get).forEach(function (k) { body[k] = get[k](); });
-      d.err(''); ok.disabled = true; var t0 = ok.textContent; ok.textContent = 'Saving…';
-      api('rbSave', { id: p ? p.id : undefined, kind: kind, name: name.value, valid_from: from.value, body: body, auth: { verify: ver(), approve: app() } }).then(function () { d.close(); done('Saved', name.value + ' · from ' + dmy(from.value)); V.kind = kind; load(); }, function (e) { ok.disabled = false; ok.textContent = t0; d.err(e.message); });
+      d.err(''); if (name.value.trim().length < 2) { d.err('Name: at least 2 letters.'); return; } if (!from.value) { d.err('Counts from: choose the day.'); return; }
+      var au2 = { verify: ver(), approve: app() }, says = lines(kind, body).map(function (x) { return x[0] + ': ' + x[1]; }).join(' · ') || 'nothing is applied', def = r.defaults[kind] || {}, onSite = p && def.policy_id === p.id, c = stateOf(kind).c, has = p ? (onSite ? c.site : 0) + (p.people || 0) : 0;
+      confirmStep(p ? 'Save this new version?' : 'Make this policy?', [['Kind', kn], ['Policy', name.value.trim()], ['Counts from', dmy(from.value) + (p && cur && from.value === cur ? ' – the same date: it corrects the version of today' : '')], ['It says', says], ['Verify', who(au2.verify) || 'nobody – straight to approval'], ['Approve', who(au2.approve) || '–'],
+        ['What happens', p ? (has ? ppl(has) + ' have this policy: from that date they follow the new version.' : 'Nobody has this policy today – nothing changes until it is given.') : 'The policy is made. Nothing changes for anybody until you give it – to the site ("Change…") or to people ("Give to people…").']], p && has ? pastWarn(from.value) : '', p ? 'Yes, save the new version' : 'Yes, make it',
+        function (yes, no) { api('rbSave', { id: p ? p.id : undefined, kind: kind, name: name.value, valid_from: from.value, body: body, auth: au2 }).then(function () { yes(); d.close(); done('Saved', name.value + ' · from ' + dmy(from.value)); V.kind = kind; load(); }, no); });
     }); d.acts.appendChild(ok); name.focus();
   }
 
@@ -254,8 +314,8 @@
   function approvals() {
     var root = $('p_book'); root.textContent = '';
     if (window.HRHEAD && !root.hidden) window.HRHEAD.set('Approvals', 'Overtime, comp-off and extra leave count only after they are verified and approved – by whom each policy says.', []);
-    var tabs = el('div', 'rb-tabs'); [['asks', 'Requests'], ['extras', 'Overtime & comp-off of the month'], ['bulk', 'Bulk attendance correction'], ['opening', 'Opening leave balance'], ['bank', 'Bank changes']].forEach(function (x) { tabs.appendChild(btn(A.view === x[0] ? 'on' : '', x[1], function () { A.view = x[0]; approvals(); })); }); root.appendChild(tabs);
-    var body = el('div'); root.appendChild(body); if (A.view === 'extras') extras(body); else if (A.view === 'bulk') bulk(body); else if (A.view === 'opening') opening(body); else if (A.view === 'bank') bank(body); else asks(body);
+    var tabs = el('div', 'rb-tabs'); [['asks', 'Requests'], ['extras', 'Overtime & comp-off of the month'], ['opening', 'Opening leave balance'], ['bank', 'Bank changes']].forEach(function (x) { tabs.appendChild(btn(A.view === x[0] ? 'on' : '', x[1], function () { A.view = x[0]; approvals(); })); }); root.appendChild(tabs);
+    var body = el('div'); root.appendChild(body); if (A.view === 'extras') extras(body); else if (A.view === 'opening') opening(body); else if (A.view === 'bank') bank(body); else asks(body);
   }
   /* (18-11-2026, Phase 1 – step 14) BANK CHANGES: a change of an employee's bank details asked on his page or with the employee sheet
    * waits here; the HO HR or the Super Admin approves or refuses it (one, or the ticked ones at once) – never who asked it, never the
@@ -308,7 +368,7 @@
           a.appendChild(note); a.appendChild(btn('mz-ok', q.stage === 'verify' ? 'Verify' : 'Approve', function () { send(true); })); a.appendChild(btn('mz-no', 'Refuse', function () { if (note.hidden) { note.hidden = false; note.focus(); } else send(false); }));
         }
         // (step 16) a request that still waits is taken back – by who sent it, the HR Admin, the HO HR or the Super Admin (the server checks)
-        if (q.status === 'pending' && V.me && (String(q.asked_by || '').toLowerCase() === String(V.me.user.email || '').toLowerCase() || V.me.user.role === 'admin' || V.me.user.role === 'super')) a.appendChild(btn('sm ghost', 'Take back', function () { var why = window.prompt('Why is it taken back? (Nothing of it was applied.)'); if (why === null) return; api('askCancel', { id: q.id, reason: why }).then(function () { done('Taken back', (q.name || '') + ' · ' + (KIND[q.kind] || '')); approvals(); }, fail); }));
+        if (q.status === 'pending' && V.me && (String(q.asked_by || '').toLowerCase() === String(V.me.user.email || '').toLowerCase() || (window.HRCAN ? window.HRCAN('ask_cancel') : (V.me.user.role === 'admin' || V.me.user.role === 'super')))) a.appendChild(btn('sm ghost', 'Take back', function () { var why = window.prompt('Why is it taken back? (Nothing of it was applied.)'); if (why === null) return; api('askCancel', { id: q.id, reason: why }).then(function () { done('Taken back', (q.name || '') + ' · ' + (KIND[q.kind] || '')); approvals(); }, fail); }));
         tr.appendChild(a); tb.appendChild(tr);
       });
       root.appendChild(box); if (!r.rows.length) root.appendChild(el('p', 'none', A.status === 'pending' ? 'Nothing waits.' : 'Nothing here.'));
@@ -359,7 +419,8 @@
 
   /* ───────── BULK ATTENDANCE CORRECTION: the month as an Excel sheet out, the corrected sheet back in ─────────
    * (his words: "attendance export karel jith a aahe tith p kare nantr import karel") Only what is in the person's favour is
-   * taken; the file is first LOOKED AT (nothing saved) and shown line by line, then set right with one reason. */
+   * taken; the file is first LOOKED AT (nothing saved) and shown line by line, then set right with one reason. (20-11-2026) It is
+   * shown in the Muster ("Bulk correction (Excel)") – one place for a day corrected and for many; Approvals has no tab of it. */
   /* ───────── THE OPENING LEAVE BALANCE OF MANY PEOPLE (his answer: "HR fills by Excel → approval → credited") ───────── */
   function opening(root) {
     var st = A.open || (A.open = { day: today(), look: null, rows: null, file: '' });
@@ -402,20 +463,62 @@
     r.refused.forEach(function (c) { var tr = el('tr'); tr.style.cursor = 'default'; var nm = el('td', 'nm pwho'), bx = el('div'); bx.appendChild(el('b', '', c.name || c.code)); bx.appendChild(el('small', '', c.code)); nm.appendChild(bx); tr.appendChild(nm); tr.appendChild(el('td', '', '')); tr.appendChild(el('td', '', '')); var w = el('td'); w.style.whiteSpace = 'normal'; w.appendChild(el('span', 'st s-left', 'Refused')); w.appendChild(el('small', 'rb-hint', c.why)); tr.appendChild(w); tb.appendChild(tr); });
     root.appendChild(box);
   }
-  function xlsx() { return new Promise(function (ok) { if (window.XLSX) return ok(true); var s = document.createElement('script'); s.src = '/vendor/xlsx-0.18.5.full.min.js'; s.onload = function () { ok(!!window.XLSX); }; s.onerror = function () { ok(false); }; document.head.appendChild(s); }); }
-  function bulk(root) {
+  function xlsx() { return new Promise(function (ok) { if (window.XLSX) return ok(true); var s = document.createElement('script'); s.src = '/vendor/xlsx-0.20.3.full.min.js'; s.onload = function () { ok(!!window.XLSX); }; s.onerror = function () { ok(false); }; document.head.appendChild(s); }); }
+  /* (21-11-2026, asked with his picture of the page: "bulk correction keli ki as kay correct keley te samjayla hawa") WHAT ONE BULK
+   * CORRECTION SET RIGHT: who made it, when, why, from which file – and every person with his days: what the day was → what it became. */
+  function bulkSeen(root, st, redraw) {
+    var back = btn('sec', '← All corrections', function () { st.seen = null; redraw(); }); var top = el('div', 'tools'); top.appendChild(back); root.appendChild(top);
+    if (!st.seen.data) { root.appendChild(el('p', 'none', 'Reading…')); var want = st.seen; api('attImportRows', { id: want.id }).then(function (x) { if (st.seen !== want) return; want.data = x; redraw(); }, function (e) { if (st.seen === want) { st.seen = null; redraw(); } fail(e); }); return; }
+    var r = st.seen.data, i = r.import, card = el('div', 'rb-site'), t = el('div');
+    t.appendChild(el('small', '', 'Bulk correction #' + i.id + ' · ' + i.month + ' · ' + dmy(String(i.at).slice(0, 10)) + ' · ' + i.by));
+    t.appendChild(el('b', '', r.days + (r.days === 1 ? ' day' : ' days') + ' set right for ' + r.people.length + (r.people.length === 1 ? ' employee' : ' employees') + (i.refused ? ' · ' + i.refused + ' refused' : '')));
+    t.appendChild(el('span', '', 'Reason: ' + (i.reason || '–') + ' · File: ' + (i.file_name || '–') + (i.refused ? ' · The refused lines were shown when the file was looked at; they changed nothing.' : ''))); card.appendChild(t); root.appendChild(card);
+    var q = el('input'); q.type = 'search'; q.placeholder = 'Search name or code'; q.setAttribute('aria-label', 'Search'); q.value = st.seen.q || ''; top.appendChild(q);
+    var box = el('div', 'box'), t2 = el('table'), th = el('thead'), hr = el('tr'); ['Employee', 'Days', 'Which day: it was → it became'].forEach(function (h) { hr.appendChild(el('th', '', h)); }); th.appendChild(hr); t2.appendChild(th); var tb = el('tbody'); t2.appendChild(tb); box.appendChild(t2); root.appendChild(box);
+    var none = el('p', 'none', 'Nobody found.'); none.hidden = true; root.appendChild(none);
+    var rows = function () { tb.textContent = ''; var w = q.value.trim().toLowerCase(), n = 0; st.seen.q = q.value;
+      r.people.forEach(function (p) { if (w && String(p.name).toLowerCase().indexOf(w) < 0 && String(p.code).toLowerCase().indexOf(w) < 0) return; n++;
+        var tr = el('tr'); tr.style.cursor = 'default'; var nm = el('td', 'nm pwho'), bx = el('div'); bx.appendChild(el('b', '', p.name || '–')); bx.appendChild(el('small', '', p.code)); nm.appendChild(bx); tr.appendChild(nm); tr.appendChild(el('td', '', p.days.length));
+        var d = el('td'); d.style.whiteSpace = 'normal'; p.days.forEach(function (x) { var c = el('span', 'st s-active', dmy(x.day).slice(0, 5) + ' · ' + (x.was || '–') + ' → ' + x.to); c.style.cssText = 'margin:2px 6px 2px 0;display:inline-block'; d.appendChild(c); }); tr.appendChild(d); tb.appendChild(tr); });
+      none.hidden = n > 0; box.hidden = n === 0; };
+    q.oninput = rows; rows();
+  }
+  function bulk(root, o) {
+    o = o || {}; var redraw = o.redraw || approvals;
+    if (o.month && (!A.bulk || A.bulk.month !== o.month)) A.bulk = { month: o.month, look: null, cells: null, file: '' };
     var st = A.bulk || (A.bulk = { month: today().slice(0, 7), look: null, cells: null, file: '' });
+    if (st.seen) { bulkSeen(root, st, redraw); return; }      // (21-11-2026) what one correction set right
     var card = el('div', 'rb-site'), t = el('div'); t.appendChild(el('small', '', 'How it works')); t.appendChild(el('b', '', '1 Export the month · 2 change A to P, HD or L in Excel · 3 import the file'));
     t.appendChild(el('span', '', 'Only what is in the person\'s favour is taken (absent → P / HD / L, half day → P; an empty day of before attendance began here can be filled too). The punches stay as they came – every changed day is a new entry with the reason. A month the HO HR approved is closed.')); card.appendChild(t); root.appendChild(card);
-    var tools = el('div', 'tools'), m = el('input'); m.type = 'month'; m.value = st.month; m.setAttribute('aria-label', 'Month'); m.onchange = function () { st.month = m.value; st.look = null; st.cells = null; approvals(); }; tools.appendChild(m);
-    var exp = btn('sec', 'Export the month (Excel)', function () {
+    var tools = el('div', 'tools'), m = el('input'); m.type = 'month'; m.value = st.month; m.setAttribute('aria-label', 'Month'); m.onchange = function () { st.month = m.value; st.look = null; st.cells = null; if (o.onMonth && m.value) o.onMonth(m.value); redraw(); }; tools.appendChild(m);
+    /* (21-11-2026, asked with his picture of the page: "ethun ek employee pn gheta yawa"; the same day, with the page live: "ethun te
+     * code distey tith name yeyla hawa ani ethun multiple select krta yawa, 2 peksha jast") SOME EMPLOYEES' MONTH: they are searched by
+     * name or code and chosen one after the other – each stands here by his NAME (his code beside it), with × to take him out. The
+     * exported file has only them (the same file, the same import). Nobody chosen: everybody, as before. */
+    if (!Array.isArray(st.who)) st.who = [];
+    var pickBox = el('div', 'bk-who'), chips = el('span', 'bk-chips'), one = el('input'), sug = el('div', 'bk-sug'); sug.hidden = true;
+    one.type = 'search'; one.setAttribute('aria-label', 'Choose employees: name or code'); one.autocomplete = 'off';
+    var chipsDraw = function () { chips.textContent = ''; st.who.forEach(function (p, i) { var c = el('span', 'bk-chip'); c.appendChild(el('b', '', p.name)); c.appendChild(el('small', '', p.code)); var x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Take out ' + p.name); x.onclick = function () { st.who.splice(i, 1); chipsDraw(); }; c.appendChild(x); chips.appendChild(c); });
+      one.placeholder = st.who.length ? 'Add another employee…' : 'Choose employees: name or code (nobody chosen = everybody)'; exp.textContent = expName(); };
+    var sugT = 0, sugSeq = 0, sugDraw = function (rows) { sug.textContent = ''; rows.filter(function (p) { return !st.who.some(function (w) { return w.code === p.code; }); }).forEach(function (p) { var b = el('button'); b.type = 'button'; b.appendChild(el('b', '', p.name)); b.appendChild(el('small', '', p.code)); b.onmousedown = function (ev) { ev.preventDefault(); }; b.onclick = function () { st.who.push({ code: p.code, name: p.name }); one.value = ''; sug.hidden = true; chipsDraw(); one.focus(); }; sug.appendChild(b); });
+      if (!sug.children.length) sug.appendChild(el('p', 'muted', 'Nobody found.')); sug.hidden = false; };
+    one.oninput = function () { clearTimeout(sugT); var q = one.value.trim(), n = ++sugSeq; if (q.length < 2) { sug.hidden = true; return; } sugT = setTimeout(function () { api('empPick', { q: q }).then(function (x) { if (n === sugSeq) sugDraw(x.rows || []); }, function () { /* the list stays away */ }); }, 250); };
+    one.onblur = function () { setTimeout(function () { sug.hidden = true; }, 150); }; one.onkeydown = function (ev) { if (ev.key === 'Enter' && !sug.hidden && sug.querySelector('button')) { ev.preventDefault(); sug.querySelector('button').click(); } else if (ev.key === 'Backspace' && !one.value && st.who.length) { st.who.pop(); chipsDraw(); } };
+    pickBox.appendChild(chips); pickBox.appendChild(one); pickBox.appendChild(sug); tools.appendChild(pickBox);
+    var expName = function () { return st.who.length === 1 ? 'Export his month (Excel)' : st.who.length ? 'Export the month of ' + st.who.length + ' employees (Excel)' : 'Export the month (Excel)'; };
+    var exp = btn('sec', expName(), function () {
       exp.disabled = true; Promise.all([api('muster', { month: st.month }), xlsx()]).then(function (x) {
         exp.disabled = false; var r = x[0]; if (!x[1]) { toast('The Excel part could not be loaded – try again.', true); return; }
+        var only = '', said = '';
+        if (st.who.length) { var codes = st.who.map(function (p) { return String(p.code).toLowerCase(); }), hit = r.rows.filter(function (w) { return codes.indexOf(String(w.code).toLowerCase()) > -1; });
+          if (!hit.length) { toast('None of the chosen employees is in the muster of ' + st.month + '.', true); return; }
+          if (hit.length < st.who.length) toast((st.who.length - hit.length) + ' of the chosen employees are not in the muster of ' + st.month + ' – the file has the other ' + hit.length + '.', true);
+          r = Object.assign({}, r, { rows: hit }); only = hit.length === 1 ? '_' + String(hit[0].code).replace(/[^A-Za-z0-9_-]/g, '') : '_' + hit.length + '_employees'; said = hit.length === 1 ? ' · ' + hit[0].name + ' (' + hit[0].code + ')' : ' · ' + hit.length + ' employees'; }
         var heads = ['Code', 'Name', 'Category'].concat(r.days.map(function (d) { return +String(d).slice(8, 10); })).concat(['Reason (for the days changed in this row)']);
         var rows = [heads].concat(r.rows.map(function (w) { return [w.code, w.name, CATN[w.category] || w.category].concat(w.codes).concat(['']); }));
         var ws = window.XLSX.utils.aoa_to_sheet(rows), wb = window.XLSX.utils.book_new(); ws['!cols'] = [{ wch: 10 }, { wch: 26 }, { wch: 10 }].concat(r.days.map(function () { return { wch: 5 }; })).concat([{ wch: 44 }]); window.XLSX.utils.book_append_sheet(wb, ws, st.month);
         var help = window.XLSX.utils.aoa_to_sheet([['RCL HR – attendance of ' + st.month + ' for correction'], [''], ['Change only the cells of the days: write P (present), HD (half day) or L (leave) where it says A.'], ['An EMPTY day of before attendance began at the site can be filled the same way – then fill it for EVERYBODY: from the earliest day filled, a day without attendance counts as absent for the whole site.'], ['Only a change in the person\'s favour is taken: A → P / HD / L, HD → P. Everything else is refused and told.'], ['Do not change Code. Rows and cells you leave as they are, are simply skipped.'], ['P present · HD half day · A absent · L leave · WO weekly off · H holiday · WOP / HP worked on a day off · MIS IN without OUT']]); help['!cols'] = [{ wch: 110 }]; window.XLSX.utils.book_append_sheet(wb, help, 'How to');
-        var a = el('a'); a.href = URL.createObjectURL(new Blob([window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = 'Attendance_' + st.month + '_for_correction.xlsx'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); done('Exported', 'Attendance of ' + st.month);
+        var a = el('a'); a.href = URL.createObjectURL(new Blob([window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = 'Attendance_' + st.month + only + '_for_correction.xlsx'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); done('Exported', 'Attendance of ' + st.month + said);
       }, function (e) { exp.disabled = false; fail(e); });
     });
     var pick = el('input'); pick.type = 'file'; pick.accept = '.xlsx,.xls,.csv'; pick.hidden = true;
@@ -429,16 +532,16 @@
             tbl.slice(1).forEach(function (row) { var code = String(row[ci] || '').trim(); if (!code) return; h.forEach(function (col, i) { var dn = +col; if (!(dn >= 1 && dn <= 31) || String(col) !== String(dn)) return; var v = String(row[i] === undefined ? '' : row[i]).trim(); if (v) cells.push({ code: code, day: st.month + '-' + ('0' + dn).slice(-2), to: v, reason: ri > -1 ? String(row[ri] || '').trim() : '' }); }); });
           } catch (e) { toast(e.message || 'This file could not be read.', true); return; }
           if (!cells.length) { toast('The file has no day in it.', true); return; }
-          st.cells = cells; st.file = f.name; api('attImport', { month: st.month, rows: cells, dry: true }).then(function (r) { st.look = r; approvals(); }, fail);
+          st.cells = cells; st.file = f.name; api('attImport', { month: st.month, rows: cells, dry: true }).then(function (r) { st.look = r; redraw(); }, fail);
         }; rd.readAsArrayBuffer(f);
       }); pick.value = '';
     };
-    tools.appendChild(exp); tools.appendChild(btn('pri', 'Import the corrected file…', function () { pick.click(); })); tools.appendChild(pick); root.appendChild(tools);
+    tools.appendChild(exp); tools.appendChild(btn('pri', 'Import the corrected file…', function () { pick.click(); })); tools.appendChild(pick); root.appendChild(tools); chipsDraw();
     var r = st.look;
     if (r) {
       var sum = el('div', 'rb-site'), tt = el('div'); tt.appendChild(el('small', '', st.file)); tt.appendChild(el('b', '', r.changes.length + (r.changes.length === 1 ? ' day' : ' days') + ' can be set right · ' + r.refused.length + ' refused · ' + r.skipped + ' left as they are')); sum.appendChild(tt);
       if (r.changes.length) { var why = el('input'); why.type = 'text'; why.maxLength = 200; why.placeholder = 'Reason for the whole file *'; why.setAttribute('aria-label', 'Reason for the whole file'); why.style.cssText = 'height:42px;border:1px solid #ECECEE;border-radius:10px;padding:0 12px;min-width:280px;font:inherit';
-        var go = btn('st-btn red', 'Set right ' + r.changes.length + (r.changes.length === 1 ? ' day' : ' days'), function () { go.disabled = true; api('attImport', { month: st.month, rows: st.cells, reason: why.value, file_name: st.file }).then(function (x) { st.look = null; st.cells = null; if (x.waits) { done('Sent for approval', x.changes + ' days wait in Approvals'); A.view = 'asks'; A.status = 'pending'; } else done('Set right', x.changed + (x.changed === 1 ? ' day' : ' days') + ' · ' + st.month); approvals(); }, function (e) { go.disabled = false; fail(e); }); });
+        var go = btn('st-btn red', 'Set right ' + r.changes.length + (r.changes.length === 1 ? ' day' : ' days'), function () { go.disabled = true; api('attImport', { month: st.month, rows: st.cells, reason: why.value, file_name: st.file }).then(function (x) { st.look = null; st.cells = null; if (x.waits) { done('Sent for approval', x.changes + ' days wait in Approvals'); A.view = 'asks'; A.status = 'pending'; } else done('Set right', x.changed + (x.changed === 1 ? ' day' : ' days') + ' · ' + st.month); redraw(); }, function (e) { go.disabled = false; fail(e); }); });
         sum.appendChild(why); sum.appendChild(go); }
       root.appendChild(sum);
       // days of before attendance began here are filled: what that means for the others is said BEFORE anything is saved
@@ -450,8 +553,10 @@
     } else {
       api('attImports').then(function (x) {
         if (!x.ready || !x.rows.length) { root.appendChild(el('p', 'none', 'No bulk correction on this site yet.')); return; }
-        var box = el('div', 'box'), t2 = el('table'), th = el('thead'), hr = el('tr'); ['Month', 'Days set right', 'Refused', 'Reason', 'File', 'By', 'When'].forEach(function (h) { hr.appendChild(el('th', '', h)); }); th.appendChild(hr); t2.appendChild(th); var tb = el('tbody'); t2.appendChild(tb); box.appendChild(t2);
-        x.rows.forEach(function (i) { var tr = el('tr'); tr.style.cursor = 'default'; [i.month, i.changed, i.refused, i.reason, i.file_name || '–', i.by, dmy(String(i.at).slice(0, 10))].forEach(function (v, k) { var td = el('td', '', v); if (k === 3) td.style.whiteSpace = 'normal'; tr.appendChild(td); }); tb.appendChild(tr); }); root.appendChild(box);
+        var hd = el('h3', '', 'Corrections made'); hd.style.margin = '18px 0 8px'; root.appendChild(hd);
+        var box = el('div', 'box'), t2 = el('table'), th = el('thead'), hr = el('tr'); ['Month', 'Days set right', 'Refused', 'Reason', 'File', 'By', 'When', ''].forEach(function (h) { hr.appendChild(el('th', '', h)); }); th.appendChild(hr); t2.appendChild(th); var tb = el('tbody'); t2.appendChild(tb); box.appendChild(t2);
+        x.rows.forEach(function (i) { var tr = el('tr'), see = function () { st.seen = { id: i.id, data: null }; redraw(); }; tr.onclick = see; tr.title = 'See what it set right'; [i.month, i.changed, i.refused, i.reason, i.file_name || '–', i.by, dmy(String(i.at).slice(0, 10))].forEach(function (v, k) { var td = el('td', '', v); if (k === 3) td.style.whiteSpace = 'normal'; tr.appendChild(td); });
+          var go = el('td'), sb = btn('sm', 'See what was set right', function (ev) { ev.stopPropagation(); see(); }); sb.className = 'sec sm'; go.appendChild(sb); tr.appendChild(go); tb.appendChild(tr); }); root.appendChild(box);
       }, function () { /* the list stays away */ });
     }
   }
@@ -490,6 +595,9 @@
   window.HRBOOK = {
     papers: papers,
     ledger: ledger,
+    // (20-11-2026, asked: "ekach correction aso ki bulk madhun aso ekach thikana hun krta yaw" – his answer: the Muster) the bulk
+    // correction of a month is drawn inside the Muster: HRBOOK.bulk(root, { month, redraw, onMonth })
+    bulk: function (root, o) { bulk(root, o); },
     pages: [['rulebook', 'Rule Book'], ['approvals', 'Approvals']],
     has: function (page) { return page === 'rulebook' || page === 'approvals'; },
     open: function (page, me) { V.me = me; var root = $('p_book'); if (page === 'approvals') { root.textContent = ''; root.appendChild(el('p', 'none', 'Opening…')); if (!V.data) api('rbList').then(function (r) { V.data = r; approvals(); }, function () { V.data = { roles: [], policies: [] }; approvals(); }); else approvals(); return; } if (window.HRHEAD) window.HRHEAD.set('Rule Book', 'Every policy of attendance, leave, weekly off, comp-off and overtime.', []); if (!V.data) { root.textContent = ''; root.appendChild(el('p', 'none', 'Opening…')); } else draw(); load(); },

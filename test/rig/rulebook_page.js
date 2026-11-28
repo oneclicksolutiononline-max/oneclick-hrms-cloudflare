@@ -9,21 +9,21 @@ const { chromium } = require('playwright');
   await p.fill('.dlg:not([id]) .sheet input[maxlength="60"]', 'HO 2nd 4th Sat ' + tag);
   for (const k of [1, 2, 3, 4, 5]) await p.click('.rb-wo div:nth-child(1) label:nth-of-type(' + k + ') input');
   await p.click('.rb-wo div:nth-child(7) label:nth-of-type(2) input'); await p.click('.rb-wo div:nth-child(7) label:nth-of-type(4) input');
-  await p.click('.dlg:not([id]) .acts .pri'); await p.waitForTimeout(700); ok(await p.locator('.dlg:not([id]) .err:not([hidden])').count() === 1, 'refused: somebody must approve');
+  await p.locator('.dlg:not([id]) .acts .pri').first().click(); await p.waitForSelector('.rb-cf'); await p.click('.rb-cf .acts .pri'); await p.waitForTimeout(700); ok(await p.locator('.dlg:not([id]) .err:not([hidden])').count() === 1, 'refused: somebody must approve'); await p.click('.rb-cf .acts .sec');
   await p.selectOption('.rb-step:nth-child(2) select', 'ho_hr'); await p.selectOption('.rb-step:nth-child(1) select', 'site_hr'); await p.screenshot({ path: (process.env.SHOTS || require('os').tmpdir()) + '/RB_form.png' });
-  await p.click('.dlg:not([id]) .acts .pri'); await p.waitForTimeout(1800);
+  await p.locator('.dlg:not([id]) .acts .pri').first().click(); await p.waitForSelector('.rb-cf'); await p.click('.rb-cf .acts .pri'); await p.waitForTimeout(1800);
   const card = p.locator('.rb-card', { hasText: 'HO 2nd 4th Sat ' + tag }); ok(await card.count() === 1, 'the new policy is a card');
   const txt = await card.innerText(); ok(/every Sunday, the 2nd and 4th Saturday/.test(txt), 'in plain words: ' + txt.replace(/\n/g, ' | ').slice(0, 160)); ok(/Site HR Admin/.test(txt) && /HO HR/.test(txt), 'who verifies and approves');
   // the site's own, then two people their own
-  await p.click('.rb-site .st-btn'); await p.waitForTimeout(300); await p.selectOption('.dlg:not([id]) select', { label: 'HO 2nd 4th Sat ' + tag }); await p.click('.dlg:not([id]) .acts .pri'); await p.waitForTimeout(1800);
-  ok(/HO 2nd 4th Sat/.test(await p.locator('.rb-site').innerText()), 'the site gives it to everybody'); ok(await card.locator('.st.s-active').count() === 1, 'the card says: the site\'s own');
+  await p.click('.rb-now .st-btn'); await p.waitForTimeout(300); await p.selectOption('.dlg:not([id]) select', { label: 'HO 2nd 4th Sat ' + tag }); await p.locator('.dlg:not([id]) .acts .pri').first().click(); await p.waitForSelector('.rb-cf'); await p.click('.rb-cf .acts .pri'); await p.waitForTimeout(1800);
+  ok(/HO 2nd 4th Sat/.test(await p.locator('.rb-now').innerText()), 'the site gives it to everybody'); ok(await card.locator('.st.s-active').count() === 1, 'the card says: the site\'s own');
   await p.click('.rb-tabs button:nth-child(2)'); await p.waitForSelector('#p_book tbody tr'); await p.waitForTimeout(500);
   ok((await p.locator('#p_book tbody tr').count()) > 5 && /The site's/.test(await p.locator('#p_book tbody tr:first-child').innerText()), 'everybody has the site\'s');
   await p.click('#p_book tbody tr:nth-child(1) input[type=checkbox]'); await p.click('#p_book tbody tr:nth-child(2) input[type=checkbox]'); ok(/Give to 2 ticked/.test(await p.locator('#p_book .tools .pri').innerText()), 'two ticked');
   await p.screenshot({ path: (process.env.SHOTS || require('os').tmpdir()) + '/RB_people.png' });
   await p.click('.rb-tabs button:nth-child(1)'); await p.waitForTimeout(400); await p.screenshot({ path: (process.env.SHOTS || require('os').tmpdir()) + '/RB_policies.png', fullPage: true });
   // back to none, so the rig's days count as before
-  await p.click('.rb-site .st-btn'); await p.waitForTimeout(300); await p.selectOption('.dlg:not([id]) select', ''); await p.click('.dlg:not([id]) .acts .pri'); await p.waitForTimeout(1500);
-  ok(/rules of before/.test(await p.locator('.rb-site').innerText()), 'taken away again');
+  await p.click('.rb-now .st-btn'); await p.waitForTimeout(300); await p.selectOption('.dlg:not([id]) select', ''); await p.locator('.dlg:not([id]) .acts .pri').first().click(); await p.waitForSelector('.rb-cf'); await p.click('.rb-cf .acts .pri'); await p.waitForTimeout(1500);
+  ok(/rules of before/.test(await p.locator('.rb-now').innerText()), 'taken away again');
   ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) === 0, 'no sideways scroll');
   console.log((n - bad) + ' passed, ' + bad + ' failed; page errors:', errs.length ? errs : 'none'); await b.close(); })().catch(e => { console.log('ERR', e.message); process.exit(1); });

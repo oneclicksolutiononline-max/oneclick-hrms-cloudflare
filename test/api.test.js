@@ -278,6 +278,29 @@ test('one phone a person: another phone and another person\'s phone are refused 
   assert.strictEqual((await ACT.myAttend(s1, { device_id: other.id })).phone, 'this');
 });
 
+test('(step 22, "device tr same aahe n app play store aso ki apk") the same phone through its other app: its DRM number is the tied phone\'s – allowed, its own key tied as key2, noted once; another DRM number or another person: refused', async () => {
+  const s1 = self(mail1), s2 = self(mail2), tied = { id: 'rig-phone-' + tag + '-9', model: 'Other Phone' };      // E1's phone (the test above)
+  const H = 'a'.repeat(40) + tag.toLowerCase().replace(/[^0-9a-f]/g, '0').padEnd(24, '0').slice(0, 24), H2 = 'b'.repeat(64);
+  const play = { id: 'rig-play-' + tag, model: 'Other Phone', hw: H, key: 'k'.repeat(43) };      // the Play Store's app on the same phone
+  assert.strictEqual((await ACT.myAttend(s1, { device_id: play.id, hw: H })).phone, 'other', 'the DRM number is not known yet');
+  // the tied app (the new version) opens HR: its DRM number is kept at once
+  assert.strictEqual((await ACT.myAttend(s1, { device_id: tied.id, hw: H })).phone, 'this');
+  const row = (await db('GET', 'hr_devices?select=hw_hash,key2_hash&active=is.true&employee_id=eq.' + E1.id))[0];
+  assert.match(row.hw_hash, /^[0-9a-f]{64}$/); assert.notStrictEqual(row.hw_hash, H, 'kept only as a hash of the hash'); assert.strictEqual(row.key2_hash, null);
+  assert.strictEqual((await ACT.myAttend(s1, { device_id: play.id, hw: H })).phone, 'this', 'the other app of the same phone');
+  assert.strictEqual((await ACT.myAttend(s1, { device_id: play.id, hw: H2 })).phone, 'other', 'another phone');
+  assert.strictEqual((await ACT.myAttend(s1, { device_id: play.id })).phone, 'other', 'an app of before (no DRM number): as before');
+  await no(ACT.punch(s1, P({ client_id: await selfie(s1, cid()), kind: 'out', device: Object.assign({}, play, { hw: H2 }) })), /tied to another phone/, 403);
+  await no(ACT.punch(s2, P({ client_id: await selfie(s2, cid()), device: { id: 'rig-play2-' + tag, model: 'Other Phone', hw: H } })), /already tied to another employee/, 403);      // one person a phone, whichever app
+  const r = await ACT.punch(s1, P({ client_id: await selfie(s1, cid()), kind: 'out', device: play }));
+  assert.strictEqual(r.punch.kind, 'out', 'OUT from the Play Store\'s app of the same phone');
+  const row2 = (await db('GET', 'hr_devices?select=device_id,hw_hash,key2_hash&active=is.true&employee_id=eq.' + E1.id))[0];
+  assert.strictEqual(row2.device_id, tied.id, 'the tie stays the first app\'s'); assert.match(row2.key2_hash, /^[0-9a-f]{64}$/);
+  const au = (await db('GET', 'hr_audit?select=action&action=eq.' + encodeURIComponent('The same phone through its other app (Play Store / APK)') + '&target=like.*' + encodeURIComponent(E1.code) + '*')) || [];
+  assert.strictEqual(au.length, 1);
+  assert.deepStrictEqual((await db('GET', 'hr_devices?select=id&active=is.true&employee_id=eq.' + E2.id)), [], 'E2 got no tie');
+});
+
 test('no network: the punch counts for its own moment when the phone\'s clock is in order; anything doubtful waits for the HR Admin', async () => {
   const s2 = self(mail2), dev = { id: 'rig-phone-' + tag + '-2', model: 'Second Phone' }, now = Date.now(), back = 20 * 60000;
   const off = (over) => P(Object.assign({ device: dev, offline: true, anchor_server: now - 3600000, anchor_elapsed: 5000000, elapsed: 5000000 + 3600000 - back, at_device: new Date(now - back + 3000).toISOString() }, over));
@@ -315,7 +338,7 @@ test('shifts, holidays and the rules with their date: only who has the power; a 
   a = await ACT.holidaySave(admin, { rows: [{ day: ago(41), name: 'One' }, { day: ago(42), name: 'Two' }] }); assert.deepStrictEqual([a.saved, a.holidays.length], [2, 3]);
   a = await ACT.holidayRemove(admin, { id: a.holidays.find(h => h.name === 'Two').id }); assert.strictEqual(a.holidays.length, 2);
   await no(ACT.rulesSave(admin, { full_hours: 4, half_hours: 6 }), /less than/);
-  await no(ACT.rulesSave(admin, { valid_from: '2026-01-01', full_hours: 8 }), /only by the Super Admin/, 403);
+  await no(ACT.rulesSave(admin, { valid_from: '2026-01-01', full_hours: 8 }), /only by the HO HR or the Super Admin/, 403);
   a = await ACT.rulesSave(sup, { valid_from: '2026-01-01', full_hours: 8, half_hours: 4, grace_min: 10, week_off: [OFF] });
   assert.deepStrictEqual([a.rules, a.rules_from, a.versions.length], [{ full_hours: 8, half_hours: 4, grace_min: 10, week_off: [OFF] }, '2026-01-01', 1]);
   assert.strictEqual((await db('GET', 'hr_audit?select=detail&site=eq.' + SITE + '&action=eq.Attendance rules set&order=id.desc&limit=1'))[0].detail.new.full_hours, 8);
@@ -342,7 +365,7 @@ test('the muster: today\'s punches; a day entered by hand, corrected, set aside 
   await no(ACT.daySet(user, { id: E2.id, day: y, in_time: '09:00', out_time: '18:00', reason: 'No phone' }), /Only the HR Admin/, 403);
   await no(ACT.daySet(admin, { id: E2.id, day: ago(-1), in_time: '09:00', reason: 'xxx' }), /still to come/); await no(ACT.daySet(admin, { id: E2.id, day: y, in_time: '18:00', out_time: '09:00', reason: 'xxx' }), /OUT must be after IN/);
   await no(ACT.daySet(admin, { id: E2.id, day: y, in_time: '09:00', out_time: '18:00', reason: '' }), /Reason: write why/); await no(ACT.daySet(admin, { id: E2.id, day: y, none: true, reason: 'xxx' }), /no attendance to set aside/);
-  await no(ACT.daySet(admin, { id: E2.id, day: ago(90), in_time: '09:00', out_time: '18:00', reason: 'Old one' }), /only by the Super Admin/, 403);
+  await no(ACT.daySet(admin, { id: E2.id, day: ago(90), in_time: '09:00', out_time: '18:00', reason: 'Old one' }), /only by the HO HR or the Super Admin/, 403);
   await no(ACT.daySet(ses('admin', SITE2), { id: E2.id, day: y, in_time: '09:00', out_time: '18:00', reason: 'xxx' }), /not found on this site/, 404);
   let d = await ACT.daySet(admin, { id: E2.id, day: y, in_time: '9:00', out_time: '18:00', reason: 'No phone – seen at site' });
   assert.deepStrictEqual([d.day.code, d.day.in, d.day.out, d.day.hours, d.day.src, d.entries.length, d.entries[0].source, d.entries[0].old_in], ['P', '09:00', '18:00', 9, 'manual', 1, 'manual', '']);
@@ -356,7 +379,7 @@ test('the muster: today\'s punches; a day entered by hand, corrected, set aside 
   // the database: an entry is never changed
   await no(db('PATCH', 'hr_day_entries?employee_id=eq.' + E2.id, { reason: 'changed' }), /database|refused/i);
   // the Super Admin takes a power from the HR Admin, and gives it back
-  await no(ACT.powerSet(admin, { power: 'manual', allowed: false }), /Only the Super Admin/, 403); await no(ACT.powerSet(sup, { power: 'fly', allowed: true }), /Unknown power/);
+  await no(ACT.powerSet(admin, { power: 'manual', allowed: false }), /Only the HO HR or the Super Admin/, 403); await no(ACT.powerSet(sup, { power: 'fly', allowed: true }), /Unknown power/);
   let p = await ACT.powerSet(sup, { power: 'manual', allowed: false }); assert.strictEqual(p.powers.manual, false);
   await no(ACT.daySet(admin, { id: E1.id, day: ago(3), in_time: '09:00', out_time: '18:00', reason: 'By hand' }), /has not given the HR Admin this power.*Manual entry/, 403);
   d = await ACT.daySet(admin, { id: E2.id, day: ago(2), in_time: '20:00', out_time: '06:00', out_next_day: true, reason: 'Still his to correct' }); assert.strictEqual(d.day.hours, 10, 'a correction is another power');
@@ -446,6 +469,8 @@ test('the attendance dashboard: the HR office only; today counted like the muste
   assert.strictEqual(c.on, d.who.filter(w => w.state === 'on').length); assert.strictEqual(d.arc.slots.length, 32); assert.strictEqual(d.arc.slots.reduce((a, b) => a + b, 0), c.present); assert.match(c.first_in, /^\d\d:\d\d$/);
   assert.deepStrictEqual(d.week.map(w => w.day), [6, 5, 4, 3, 2, 1, 0].map(ago)); assert.ok(d.week[6].P >= c.on);
   for (const k of ['requests', 'review', 'phones', 'no_phone']) assert.ok(Number.isInteger(d.needs[k]) && d.needs[k] >= 0, k);
+  // (20-11-2026) each person's shift of today begins at … – "Not signed in yet" tells a shift begun from one that begins later
+  assert.ok(d.who.every(w => w.shift_at === '' || /^\d\d:\d\d$/.test(w.shift_at)), 'shift_at is HH:MM or empty'); assert.ok(d.who.some(w => w.shift_at), 'the people with a shift have its start');
   assert.strictEqual(d.needs.requests, (await ACT.regList(user, { status: 'pending' })).rows.length);
   const other = await ACT.attDash(ses('user', SITE2)); assert.ok(!other.who.some(w => w.id === E1.id || w.id === E2.id), 'another site sees nothing of this one');
   const day = await ACT.dayGet(user, { id: E1.id, day: TODAY }); assert.ok(day.punches.length && day.punches.every(p => typeof p.place === 'string')); assert.ok(day.punches.some(p => p.place === 'Office ' + tag)); assert.strictEqual(day.employee.category, 'staff');
@@ -515,7 +540,7 @@ test('leave: the policy with its date; the balance counted; asked – refused be
   const w = await ACT.empSave(U, { name: 'Leave Worker', category: 'labour', mobile: mob(), email: mw, dob: '1990-01-01', joined_on: '2026-01-01', reports_to: boss.id });
   await no(ACT.leaveAsk(sf(mw), { from: TODAY, reason: 'Family function' }), /No leave policy is set/);
   await no(ACT.leavePolicySave(U, { per_month: 4 }), /Only the HR Admin/, 403); await no(ACT.leavePolicySave(A, { per_month: 40 }), /0 to 31/);
-  await no(ACT.leavePolicySave(A, { per_month: 4, valid_from: ago(40) }), /only by the Super Admin/, 403);
+  await no(ACT.leavePolicySave(A, { per_month: 4, valid_from: ago(40) }), /only by the HO HR or the Super Admin/, 403);
   let p = await ACT.leavePolicySave(S, { per_month: 4, valid_from: first }); assert.deepStrictEqual(p.policy, { valid_from: first, per_month: 4, carry: true, auto_absent: true, levels: 2 });
   let me1 = await ACT.myLeave(sf(mw)); assert.deepStrictEqual([me1.balance, me1.available, me1.month.credit, me1.requests.length], [4, 4, 4, 0], 'no attendance at this site yet: nobody is absent');
   await no(ACT.myLeave(U), /not in the Employee Master/, 403);
@@ -523,7 +548,7 @@ test('leave: the policy with its date; the balance counted; asked – refused be
   await no(ACT.leaveAdjust(U, { id: w.id, days: 2, reason: 'opening balance' }), /Only the HR Admin/, 403); await no(ACT.leaveAdjust(A, { id: w.id, days: 0, reason: 'x y z' }), /not 0/); await no(ACT.leaveAdjust(A, { id: w.id, days: 1, reason: '' }), /Reason/);
   let bal = await ACT.leaveAdjust(A, { id: w.id, days: 1.5, reason: 'opening balance' }); assert.strictEqual(bal.rows.find(r => r.id === w.id).balance, 5.5); assert.strictEqual(bal.rows.find(r => r.id === boss.id).balance, 4);
   // asking
-  await no(ACT.leaveAsk(sf(mw), { from: ago(1), reason: 'Family function' }), /today or a day to come/); await no(ACT.leaveAsk(sf(mw), { from: ago(-3), to: ago(-5), part: 'first', reason: 'abc' }), /half day is for one day/);
+  await no(ACT.leaveAsk(sf(mw), { from: ago(62), reason: 'Family function' }), /from the 1st of this month on/); await no(ACT.leaveAsk(sf(mw), { from: ago(-3), to: ago(-5), part: 'first', reason: 'abc' }), /half day is for one day/);
   await no(ACT.leaveAsk(sf(mw), { from: ago(-3), to: ago(-9), reason: 'long' }), /Not enough leave: you ask 7, the balance is 5\.5/);
   me1 = await ACT.leaveAsk(sf(mw), { from: ago(-3), to: ago(-4), reason: 'Family function', files: await paper(mw) }); const rq = me1.requests[0];
   assert.deepStrictEqual([rq.from, rq.to, rq.days, rq.status, rq.level, me1.pending, me1.available], [ago(-3), ago(-4), 2, 'pending', 1, 2, 3.5]);
@@ -600,7 +625,7 @@ test('(12-11-2026) the late rule of a month, very late, a forgotten OUT closed a
   const me1 = await ACT.myAttend(self(mail('late'), SITE2), {}); assert.deepStrictEqual([me1.next, me1.once, me1.shift.name, me1.shift.auto_out], ['in', true, 'Day ' + tag, '23:50']);
   await ACT.rulesSave(ses('super'), Object.assign({}, (await ACT.attSetup(ses('admin'))).rules, { once: 'yes' }));
   const s1 = self(mail1), st = await ACT.myAttend(s1, { device_id: 'rig-phone-' + tag + '-1' });
-  if (st.punches.some(p => p.kind === 'in') && st.next !== 'out') { assert.strictEqual(st.next, 'done'); await no(ACT.punch(s1, P({ client_id: cid() })), /attendance is done – one IN and one OUT a day/, 409); }
+  if (st.punches.some(p => p.kind === 'in') && st.next !== 'out') { assert.strictEqual(st.next, 'done'); await no(ACT.punch(s1, P({ client_id: cid(), device: { id: 'rig-phone-' + tag + '-9', model: 'Other Phone' } })), /attendance is done – one IN and one OUT a day/, 409); }      // (his phone since "one phone a person")
   else assert.ok(['in', 'out'].indexOf(st.next) > -1);
 });
 
@@ -667,7 +692,7 @@ test('(step 10) the month: the site\'s HR verifies people after the month ended 
   m = await ACT.monthVerify(aM, { month, ids: [B.id] }); assert.deepStrictEqual([m.saved, m.sum.verified], [1, 2]);
   // the HO HR: only whom the Super Admin gave it
   await no(ACT.monthApprove(aM, { month }), /Only the HO HR or the Super Admin/, 403); await no(ACT.monthSites(uM, { month }), /Only the HO HR/, 403);
-  await no(ACT.hoSet(aM, { email: 'user@rig.test', on: true }), /Only the Super Admin/, 403); await no(ACT.hoSet(sM, { email: 'nobody', on: true }), /E-mail/, 400);
+  await no(ACT.hoSet(aM, { email: 'user@rig.test', on: true }), /Only the HO HR or the Super Admin/, 403); await no(ACT.hoSet(sM, { email: 'nobody', on: true }), /E-mail/, 400);
   const h = await ACT.hoSet(sM, { email: 'User@Rig.Test', on: true }); assert.ok(h.rows.some(r => r.email === 'user@rig.test' && r.active));
   m = await ACT.monthList(uM, { month }); assert.strictEqual(m.can.ho, true);
   const st = (await ACT.monthSites(uM, { month })).sites.find(x => x.code === SM); assert.deepStrictEqual([st.people, st.verified, st.returned, st.approved], [2, 2, 0, null]);
@@ -683,7 +708,7 @@ test('(step 10) the month: the site\'s HR verifies people after the month ended 
   await no(ACT.daySet(sM, { id: A.id, day: d5, none: true, reason: 'after approval' }), /approved by the HO HR – no day of that month is changed/, 409);
   await no(ACT.monthVerify(aM, { month, ids: [A.id] }), /approved by the HO HR/, 409); await no(ACT.monthReturn(uM, { month, ids: [A.id], reason: 'late' }), /approved by the HO HR/, 409);
   assert.strictEqual((await ACT.monthSites(uM, { month })).sites.find(x => x.code === SM).approved.by, 'user@rig.test');
-  await no(ACT.monthReopen(aM, { month, reason: 'x y z' }), /Only the Super Admin/, 403); await no(ACT.monthReopen(sM, { month, reason: '' }), /Reason/, 400);
+  await no(ACT.monthReopen(aM, { month, reason: 'x y z' }), /Only the HO HR or the Super Admin/, 403); await no(ACT.monthReopen(sM, { month, reason: '' }), /Reason/, 400);
   m = await ACT.monthReopen(sM, { month, reason: 'one day was wrong' }); assert.deepStrictEqual([m.approved, m.reopened.reason, m.can.verify, a().state], [null, 'one day was wrong', true, 'verified']);
   await ACT.hoSet(sM, { email: 'user@rig.test', on: false }); assert.strictEqual((await ACT.monthList(uM, { month })).can.ho, false);
   const log = (await db('GET', 'hr_audit?select=action&site=eq.' + SM + '&order=id')).map(r => r.action);
@@ -1430,7 +1455,7 @@ test('(step 16) the seven-day rule: off until the Super Admin turns it on; then 
   // the door of api/hr.js – the guard sits there
   const door = async (s, x) => { const h = require('../api/hr'), DR = require('../lib/docrule'); await DR.guard(s, x.action, require('../lib/act_attend').me); return h.ACT[x.action](s, x); };
   assert.ok((await door(me, { action: 'myLeave' })), 'off: everything as today');
-  await no(ACT.docRuleSave(A, { rule: { on: true } }), /Only the Super Admin/, 403);
+  await no(ACT.docRuleSave(A, { rule: { on: true } }), /Only the HO HR or the Super Admin/, 403);
   await ACT.docRuleSave(SU, { rule: { on: true, days: 7, categories: ['staff'], docs: ['photo', 'aadhaar', 'pan', 'bank_passbook'] } });
   require('../lib/docrule').forget(E.id);
   await no(door(me, { action: 'myLeave' }), /Your papers were due by .*: Photo, Aadhaar card, PAN card, Bank passbook/, 403);
@@ -1752,4 +1777,148 @@ test('(18-11-2026) the import in steps: a step file (KYC, bank, job, pay) only f
   const g = await ACT.empGet(aX, { id: E.id }), p = ((await db('GET', 'hr_employee_profile?select=data&employee_id=eq.' + E.id)) || [])[0];
   assert.deepStrictEqual([g.employee.name, p.data.city], ['Part Person', 'Pune']);
   r = await ACT.sheetImport(aX, { part: 'basic', check: 1, rows: [{ name: 'New Basic', mobile: mob() }] }); assert.strictEqual(r.toAdd, 1, 'Step 1 adds as before');
+});
+
+test('(20-11-2026) "Site HR access": the HO HR is the Super Admin in HR; every thing of the HR Admin and the HR User of a site is given or taken by the HO HR / Super Admin; not set = as before', async () => {
+  const DOOR = require('../lib/door'), P = require('../lib/powers'), site = tag + 'A', sites = [{ code: site, name: 'Rig access' }];
+  const S = (role, email) => ({ site: site, email: email || role + '.' + tag.toLowerCase() + '@rig.test', name: 'Rig ' + role, role: role, info: { sites: sites } });
+  const hoMail = ('ho.' + tag + '@rig.test').toLowerCase(), A = () => DOOR.prepare(S('admin')), U = () => DOOR.prepare(S('user'));
+  // nothing set: as before – the HR Admin has everything but the sign-in for all; the HR User only the employee's own things
+  const both = await P.both(site); assert.ok(P.THINGS.every(t => both.admin[t.key] === t.admin && both.user[t.key] === t.user), 'not set = the defaults (what each role could do before)');
+  assert.strictEqual(both.admin.signin, false); assert.strictEqual(both.user.emp_add, true); assert.strictEqual(both.user.doc_verify, false);
+  // an HR User cannot set it; an HR Admin cannot either
+  await no(ACT.powerSet(await U(), { power: 'doc_verify', role: 'user', allowed: true }), /Only the HO HR or the Super Admin gives or takes/, 403);
+  await no(ACT.powerSet(await A(), { power: 'doc_verify', role: 'user', allowed: true }), /Only the HO HR or the Super Admin gives or takes/, 403);
+  // the HO HR: an HR User of the site whose e-mail the Super Admin put on the list – works as the Super Admin
+  await ACT.hoSet(S('super'), { email: hoMail, on: true });
+  const ho = await DOOR.prepare(S('user', hoMail)); assert.deepStrictEqual([ho.role, ho.ho, ho.site_role], ['super', true, 'user']);
+  assert.ok((await ACT.hoList(ho)).rows.some(r => r.email === hoMail), 'he sees who is HO HR (his answer: he also makes / takes HO HR)');
+  // the HO HR gives the HR User "Verify papers": the HR User passes its check now (and is stopped later only by what he sent)
+  await no(ACT.docVerify(await U(), { ids: [] }), /Only the HR Admin or the Super Admin verifies papers/, 403);
+  let r = await ACT.powerSet(ho, { power: 'doc_verify', role: 'user', allowed: true }); assert.strictEqual(r.access.user.doc_verify, true); assert.strictEqual(r.access.admin.doc_verify, true);
+  await assert.rejects(ACT.docVerify(await U(), { ids: [] }), e => e.status !== 403, 'given: not refused for his role');
+  // the HO HR takes "Relieve an employee" from the HR Admin: refused, with words that say who decides
+  r = await ACT.powerSet(ho, { power: 'emp_exit', role: 'admin', allowed: false }); assert.strictEqual(r.access.admin.emp_exit, false);
+  await no(ACT.empExit(await A(), { id: '00000000-0000-0000-0000-000000000000' }), /The Super Admin or the HO HR has not given the HR Admin this power on this site \(Relieve an employee \(exit\)\)/, 403);
+  await ACT.powerSet(ho, { power: 'emp_exit', role: 'admin', allowed: true }); await assert.rejects(ACT.empExit(await A(), { id: '00000000-0000-0000-0000-000000000000' }), e => e.status === 404, 'given back: on to the employee');
+  // an HR User's own thing taken: he cannot add an employee any more
+  await ACT.powerSet(ho, { power: 'emp_add', role: 'user', allowed: false });
+  await no(ACT.empSave(await U(), { name: 'Nobody Added', category: 'labour' }), /The Super Admin or the HO HR has not given the HR User this power on this site \(Add an employee\)/, 403);
+  // leave follows "Decide requests" until it is set by itself
+  await ACT.powerSet(ho, { power: 'regularize', role: 'admin', allowed: false }); let m = await P.map(site, 'admin'); assert.deepStrictEqual([m.regularize, m.leave_decide, m.leave_edit, m.leave_adjust], [false, false, false, false]);
+  await ACT.powerSet(ho, { power: 'leave_decide', role: 'admin', allowed: true }); m = await P.map(site, 'admin'); assert.deepStrictEqual([m.regularize, m.leave_decide, m.leave_edit], [false, true, false]);
+  // the full Aadhaar / PAN: an HR User only when "secret" is given; the door reads it once for the request
+  const u1 = await U(); assert.strictEqual(P.has(u1, 'secret'), false); await ACT.powerSet(ho, { power: 'secret', role: 'user', allowed: true }); assert.strictEqual(P.has(await U(), 'secret'), true);
+  // init tells the page what he may do; the Super Admin and the HO HR: everything
+  const iu = await ACT.init(await U()); assert.strictEqual(iu.can.doc_verify, true); assert.strictEqual(iu.can.emp_add, false); assert.strictEqual((await ACT.init(ho)).can, null);
+  // what only the HO HR / Super Admin do: the HR Admin is still refused; the HO HR passes the role check
+  await no(ACT.monthReopen(await A(), { month: '2026-01', reason: 'test' }), /Only the HO HR or the Super Admin opens an approved month again/, 403);
+  await assert.rejects(ACT.monthReopen(ho, { month: '2026-01', reason: 'test' }), e => e.status !== 403, 'the HO HR: on to the month itself');
+  // every change is in the Activity log with who
+  const aud = (await db('GET', "hr_audit?select=action,email&site=eq." + site + "&action=like.*power*")) || []; assert.ok(aud.length >= 7 && aud.every(a => a.email === hoMail), 'written with who');
+  await ACT.hoSet(S('super'), { email: hoMail, on: false }); assert.strictEqual((await DOOR.prepare(S('user', hoMail))).role, 'user', 'taken off the list: an HR User again');
+});
+
+test('(20-11-2026, step 20) location tracking: kept only between his IN and his OUT, once each; OFF for a person or for dates; Live, a person\'s day, Settings; never older than 30 days; "Site HR access"', async () => {
+  const T = require('../lib/act_track'), S7 = tag + 'L', a7 = ses('admin', S7), u7 = ses('user', S7), m7 = mail('track'), today = require('../lib/rules').today(), now = Date.now();
+  const pl = await ACT.placeSave(a7, { name: 'Office L ' + tag, kind: 'office', lat: HQ.lat, lng: HQ.lng, radius_m: 150, valid_from: '2026-01-01' });
+  const E = await ACT.empSave(a7, { name: 'Track Person', category: 'staff', mobile: mob(), email: m7, dob: '1990-05-05' }), s7 = self(m7, S7);
+  const dev = { id: 'rig-phone-' + tag + '-track', model: 'Rig Phone', os: 'Android 15' }, PP = o => Object.assign({ kind: 'in', lat: HQ.lat, lng: HQ.lng, accuracy_m: 12, device: dev }, o);
+  const pt = (sec, dLat, extra) => Object.assign({ seq: sec, t: new Date(sec * 1000).toISOString(), lat: HQ.lat + (dLat || 0), lng: HQ.lng, acc: 10, speed: 0 }, extra);
+  // before IN: his phone's points are thrown away; the phone is told "not on duty"
+  let st = await ACT.myTrack(s7); assert.deepStrictEqual([st.ready, st.on, st.duty, st.every_min, st.keep_days], [true, false, false, 5, 30]);
+  const t0 = Math.floor(now / 1000);
+  let r = await ACT.trackSend(s7, { points: [pt(t0 - 600)] }); assert.deepStrictEqual([r.kept, r.dropped], [0, 1], 'before IN: nothing kept');
+  // IN: now he is tracked
+  r = await ACT.punch(s7, PP({ client_id: await selfie(s7, cid()) })); assert.strictEqual(r.punch.kind, 'in'); const inAt = Date.parse(r.punch.at || new Date().toISOString());
+  st = await ACT.myTrack(s7); assert.deepStrictEqual([st.on, st.duty], [true, true]);
+  const s1 = Math.floor(inAt / 1000) + 5;
+  r = await ACT.trackSend(s7, { points: [pt(s1), pt(s1 + 20, 0.003), pt(s1 - 7200)] }); assert.deepStrictEqual([r.kept, r.dropped, r.on], [2, 1, true], 'inside IN → now: kept; before his IN: thrown away');
+  r = await ACT.trackSend(s7, { points: [pt(s1), pt(s1 + 20, 0.003)] }); const n0 = (await db('GET', 'hr_track_points?select=id&employee_id=eq.' + E.id)).length; assert.strictEqual(n0, 2, 'sent twice: kept once');
+  await no(ACT.trackSend(u7, { points: [pt(s1)] }), /not in the Employee Master/, 403);
+  // the office: Live and the day (an HR User: not until "Site HR access" gives it)
+  await no(ACT.trackLive(u7), /Only the HR Admin or the Super Admin can do this/, 403); await no(ACT.trackLive(s7), /HR office only/, 403);
+  let live = await ACT.trackLive(a7); const me = live.people.find(p => p.id === E.id);
+  assert.ok(me && me.last && /^\d\d:\d\d$/.test(me.in), 'on duty, with his last place'); assert.ok(['place', 'outside', 'moving'].indexOf(me.state) > -1, me.state); assert.ok(live.places.some(p => p.id === pl.id));
+  let dayR = await ACT.trackDay(a7, { id: E.id, day: today }); assert.strictEqual(dayR.points.length, 2); assert.ok(dayR.parts.length >= 1 && dayR.sum.points === 2 && dayR.duty[0].out === '');
+  await no(ACT.trackDay(a7, { id: E.id, day: require('../lib/rules').today(now - 31 * 86400000) }), /only the last 30 days are kept/);
+  // OFF for him today (the switch): his new points are thrown away; on again: kept again
+  let set = await ACT.trackSettings(a7); assert.strictEqual(set.rows.find(x => x.id === E.id).on, true, 'ON by itself');
+  await no(ACT.trackOff(a7, { ids: [E.id], reason: '' }), /Reason/); set = await ACT.trackOff(a7, { ids: [E.id], reason: 'On leave from the office work' });
+  assert.strictEqual(set.rows.find(x => x.id === E.id).on, false); st = await ACT.myTrack(s7); assert.deepStrictEqual([st.on, st.off_today], [false, true]);
+  r = await ACT.trackSend(s7, { points: [pt(s1 + 40)] }); assert.strictEqual(r.kept, 0, 'off: thrown away');
+  set = await ACT.trackOn(a7, { employee: E.id }); assert.strictEqual(set.rows.find(x => x.id === E.id).on, true); r = await ACT.trackSend(s7, { points: [pt(s1 + 50)] }); assert.strictEqual(r.kept, 1);
+  // only some dates (days to come): today stays ON
+  const d2 = require('../lib/rules').today(now + 2 * 86400000), d3 = require('../lib/rules').today(now + 3 * 86400000);
+  set = await ACT.trackOff(a7, { ids: [E.id], from: d2, to: d3, reason: 'Leave days' }); const row = set.rows.find(x => x.id === E.id); assert.deepStrictEqual([row.on, row.off.length, row.off[0].from, row.off[0].to], [true, 1, d2, d3]);
+  await no(ACT.trackOff(a7, { ids: [E.id], from: require('../lib/rules').today(now - 86400000), reason: 'x y z' }), /a day gone is not changed/);
+  // OUT: his points after OUT are thrown away; the ones of before it (sent late, no network) are kept
+  r = await ACT.punch(s7, PP({ client_id: await selfie(s7, cid()), kind: 'out' })); assert.strictEqual(r.punch.kind, 'out'); const outS = Math.floor(Date.now() / 1000);
+  r = await ACT.trackSend(s7, { points: [Object.assign(pt(Math.floor(inAt / 1000) + 2), { seq: s1 + 777 }), pt(outS + 90)] }); assert.deepStrictEqual([r.kept, r.dropped, r.on], [1, 1, false], 'before OUT kept, after OUT thrown away');
+  st = await ACT.myTrack(s7); assert.strictEqual(st.on, false, 'after OUT: not tracked');
+  // "Site HR access": the HR Admin's "switch off" taken – refused
+  await ACT.powerSet(ses('super', S7), { power: 'track_set', role: 'admin', allowed: false });
+  await no(ACT.trackOff(a7, { ids: [E.id], reason: 'x y z' }), /has not given the HR Admin this power on this site \(Location tracking: switch off/, 403);
+  // never anything of another site
+  await no(ACT.trackDay(ses('admin', SITE), { id: E.id, day: today }), /not found on this site/, 404);
+  // the audit says who looked at a route and who switched it off
+  const aud = (await db('GET', 'hr_audit?select=action&site=eq.' + S7 + '&action=like.Location*')) || []; assert.ok(aud.some(a => /route looked at/.test(a.action)) && aud.some(a => /switched off/.test(a.action)) && aud.some(a => /switched on again/.test(a.action)));
+  // the duty times from punches: an IN without OUT runs until now; route parts are in time order
+  const d = T.duties([{ kind: 'in', at: '2026-11-20T03:00:00Z' }, { kind: 'out', at: '2026-11-20T12:00:00Z' }, { kind: 'in', at: '2026-11-20T14:00:00Z' }], Date.parse('2026-11-20T15:00:00Z'));
+  assert.deepStrictEqual(d.map(w => [new Date(w.from).toISOString().slice(11, 16), new Date(w.to).toISOString().slice(11, 16), !!w.open]), [['03:00', '12:00', false], ['14:00', '15:00', true]]);
+});
+
+test('(20-11-2026, documents gate) the five papers before anything else: Aadhaar & Bank must be uploaded, PAN / Licence / Education may be "Not available"; done when each is uploaded or N/A; many files per paper; a rejected one brings the gate back; the employee removes his own', async () => {
+  const S = tag + 'DG', a = ses('admin', S), m = mail('gate'), s = self(m, S);
+  const E = await ACT.empSave(a, { name: 'Gate Person', category: 'staff', mobile: mob(), email: m, dob: '1990-05-05' });
+  const putSelf = async kind => { const body = Buffer.from('%PDF-1.4 gate ' + kind + Math.random()), u = await ACT.myDocUploadUrl(s, { kind: kind, type: 'application/pdf', bytes: body.length });
+    assert.ok((await fetch(u.url, { method: 'PUT', headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body })).ok, 'the file is taken'); return ACT.myDocAdd(s, { kind: kind, path: u.path, bytes: body.length }); };
+  const st = g => Object.fromEntries(g.docs.map(d => [d.key, d.state]));
+
+  // a person who is not an employee never waits
+  const g0 = await ACT.myGate(self(mail('nobody'), S)); assert.deepStrictEqual([g0.is_employee, g0.required], [false, false]);
+
+  // at first the whole app waits – all five to do, in order, with who may be "Not available"
+  let g = await ACT.myGate(s);
+  assert.deepStrictEqual([g.required, g.submit_ready], [true, false]);
+  assert.deepStrictEqual(g.docs.map(d => [d.key, d.allow_na]), [['aadhaar', false], ['pan', true], ['bank_passbook', false], ['licence', true], ['education', true]]);
+  assert.deepStrictEqual(st(g), { aadhaar: 'pending', pan: 'pending', bank_passbook: 'pending', licence: 'pending', education: 'pending' });
+
+  // Aadhaar and Bank can never be "Not available"
+  await no(ACT.myDocNa(s, { kind: 'aadhaar', na: true, reason: 'none' }), /must be uploaded/, 400);
+  await no(ACT.myDocNa(s, { kind: 'bank_passbook', na: true, reason: 'none' }), /must be uploaded/, 400);
+
+  // Aadhaar with TWO files (many per paper), Bank with one
+  await putSelf('aadhaar'); await putSelf('aadhaar'); await putSelf('bank_passbook');
+  g = await ACT.myGate(s);
+  assert.strictEqual(st(g).aadhaar, 'uploaded'); assert.strictEqual(g.docs.find(d => d.key === 'aadhaar').files.length, 2, 'many files kept');
+  assert.strictEqual(g.required, true, 'PAN / Licence / Education still to do');
+
+  // PAN / Licence / Education: "Not available" with the reason → every one done, Submit may be pressed
+  await ACT.myDocNa(s, { kind: 'pan', na: true, reason: 'I have no PAN card' });
+  await ACT.myDocNa(s, { kind: 'licence', na: true, reason: 'I do not drive' });
+  await ACT.myDocNa(s, { kind: 'education', na: true, reason: 'no certificate' });
+  g = await ACT.myGate(s);
+  assert.deepStrictEqual(st(g), { aadhaar: 'uploaded', pan: 'na', bank_passbook: 'uploaded', licence: 'na', education: 'na' });
+  assert.deepStrictEqual([g.required, g.submit_ready], [false, true]);
+  assert.strictEqual(g.docs.find(d => d.key === 'pan').na_reason, 'I have no PAN card');
+
+  // a paper that is attached cannot also be "Not available"; attaching PAN takes its N/A away by itself
+  await ACT.myDocNa(s, { kind: 'pan', na: false });
+  const pan = await putSelf('pan'); g = await ACT.myGate(s); assert.strictEqual(st(g).pan, 'uploaded');
+  await no(ACT.myDocNa(s, { kind: 'pan', na: true, reason: 'none' }), /remove it first/, 400);
+
+  // edit = the employee removes his own paper (not yet verified)
+  await ACT.myDocDelete(s, { doc: pan.id }); g = await ACT.myGate(s); assert.notStrictEqual(st(g).pan, 'uploaded', 'removed – PAN is to do again');
+  await no(ACT.myDocDelete(s, { doc: '11111111-1111-1111-1111-111111111111' }), /was not found/, 404);
+
+  // a rejected Aadhaar brings the gate back (a required paper must be done again)
+  const docs = await ACT.docList(a, { id: E.id }), aad = docs.docs.filter(d => d.kind === 'aadhaar').map(d => d.id);
+  await ACT.docVerify(a, { ids: aad, ok: false, note: 'not clear – please send again' });
+  g = await ACT.myGate(s); assert.strictEqual(st(g).aadhaar, 'rejected'); assert.strictEqual(g.required, true, 'a rejected required paper brings the gate back');
+
+  // HR has verified a paper – the employee cannot remove it himself
+  const bank = (await ACT.docList(a, { id: E.id })).docs.find(d => d.kind === 'bank_passbook');
+  await ACT.docVerify(a, { ids: [bank.id], ok: true });
+  await no(ACT.myDocDelete(s, { doc: bank.id }), /already verified/, 400);
 });

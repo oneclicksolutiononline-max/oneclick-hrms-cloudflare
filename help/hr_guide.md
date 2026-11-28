@@ -23,23 +23,31 @@ the same piece of work.
   give HR on that site (Portal → Users & Access).
 
 ## 2. Who is who (roles)
-* **Super Admin** – does everything on every site; gives access in the Portal; makes the Rule Book policies; gives or takes the
-  HR Admin's powers per site; opens a closed month again.
-* **HO HR** – a person the Super Admin marked as HO HR (Head Office HR): sees every site of his sign-in for the month's approval,
-  salary approvals, Payroll, bank-change approvals, company policies, all 25 reports. Given by the Super Admin in HR → **Month
-  verification → HO HR → Give HO HR** (the e-mail he signs in with); in the Portal he also needs HR on every site he is to see.
+* **Super Admin** – does everything on every site; gives access in the Portal; makes the Rule Book policies; gives or takes what
+  the HR of each site may do (**Rule Book → Site HR access**); opens a closed month again.
+* **HO HR** – a person marked as HO HR (Head Office HR). **(20-11-2026) In HR the HO HR can do everything the Super Admin can**:
+  the month's approval, salary and bank-change approvals, Payroll, company policies, all 25 reports, making the Rule Book's
+  policies, the seven-day rule, days gone and more than 60 days back, opening a closed month again, **Site HR access**, and who is
+  HO HR (he gives or takes HO HR too); he may also approve what he asked himself, like the Super Admin. The header names him
+  "HO HR". Given in HR → **Month verification → HO HR → Give HO HR** (the e-mail he signs in with) by the Super Admin or an HO HR;
+  it works on the sites where the Portal gave him HR (who has HR on which site stays the Super Admin's, in the Portal).
 * **HR Admin (of a site)** – runs HR of his site: employees, work places, phones, shifts and rules (when he has those powers),
-  papers to verify, activation, sign-ins of employees, manual entries and corrections, month verification. What he may do is set by
-  the Super Admin in **Rule Book → HR Admin's powers**:
-  Work places and projects · Release a phone · Decide doubtful punches · Shifts, holidays and the rules · Manual entry (a day
-  without a punch) · Correct a day that has punches · Decide requests (regularization) · Verify the month's attendance · Propose
-  an employee's salary · Give a sign-in to every employee at once (this last one is OFF until the Super Admin gives it).
-  Message "The Super Admin has not given the HR Admin this power on this site (…)" = ask the Super Admin to switch that power on.
+  papers to verify, activation, sign-ins of employees, manual entries and corrections, month verification.
+* **Site HR access (Rule Book, 20-11-2026)** – what the HR Admin AND the HR User of each site may do, thing by thing (about 40:
+  add / change / import employees, bank and private details, papers, relieve, transfer, delete, activate, full Aadhaar / PAN and pay
+  details, insurance, face reset, punch photos, salary, joining, papers to verify, doubtful punches, work places, phones, manual
+  entry, corrections, bulk correction, requests, leave, approvals, shifts and rules, giving policies, departments, lists,
+  reminders, month verification, reports, AI). A switch for each role; the HO HR or the Super Admin changes it and it counts at
+  once (written with who). Not changed = as before: the HR Admin everything but "a sign-in for every employee at once"; the HR
+  User the employee's own things (add, change, import, bank and private details, upload papers, reporting manager, joining link).
+  Message "The Super Admin or the HO HR has not given the HR Admin / HR User this power on this site (…)" = ask them to switch it on.
+  What only the HO HR and the Super Admin do is listed at the end of the page and is never given to a site's HR.
 * **HR User (of a site)** – works on the HR pages of his site. The Super Admin can give him each page as **Edit / View / No
   access** (Portal → Users & Access → ⋯ → View details → Pages… → HR). Not given = as before (the page with everything an HR User
-  has). No access = the page is not in his menu and its actions are refused ("You do not have access to X in HR. Ask the Super
+  has). What he may do INSIDE a page: **Rule Book → Site HR access** (above). No access = the page is not in his menu and its actions are refused ("You do not have access to X in HR. Ask the Super
   Admin."). View = he reads it but cannot change it ("You have View access only for X in HR. Ask the Super Admin for Edit
-  access."). An HR User never sees salaries, bank lists, pay papers; Aadhaar, PAN, PF / UAN / ESIC / bank numbers are masked for him.
+  access."). An HR User does not see salaries, bank lists, pay papers, and Aadhaar, PAN, PF / UAN / ESIC / bank numbers are masked for him –
+  unless Site HR access gives him "See an employee's salary" / "See full Aadhaar / PAN, pay and restricted details, pay papers".
 * **Reporting manager** – an employee others report to: he sees "My team" in the phone app and, when the rules say two levels,
   decides his team's requests and leave first.
 * **Employee ("My HR")** – a person who uses HR only for himself, in the phone app: his own attendance, leave, requests, papers,
@@ -171,6 +179,9 @@ the same piece of work.
 ## 9. Attendance, Muster, Requests (HR Management)
 * **Dashboard:** today at a glance – at work now, present, late, not marked, absent of yesterday, on leave, arrivals by half hour,
   who is at which place, the last 7 days, "Needs you" (requests, doubtful punches, tries from another phone …), quick actions.
+  Under the red card two lists side by side: **Signed in** (who has an IN today) and **Not signed in yet** (everybody else of
+  today, not on leave, not off – by category; a person whose shift begins later today is at the end with "Shift at 20:00" and is
+  not counted as waiting).
 * **Attendance:** every punch of a day as taken, with its photo and place; the doubtful ones to accept or refuse (a new row – the
   punch stays).
 * **Muster:** the month of everybody; a day's code – **P** present, **HD** half day, **A** absent, **WO** weekly off, **H**
@@ -178,7 +189,15 @@ the same piece of work.
   late, **LV** leave. A press on a day opens it on the right: its punches and places, and (with the power) **set the day**: a manual
   entry (no punch – e.g. labour without a phone) or a correction – always a NEW row with the old and new times, the reason, who and
   when; the punches are never changed. The HR Admin: up to 60 days back; the Super Admin: any day. Nobody sets his own day.
-  CSV / Excel of the month.
+  CSV / Excel of the month. **Many days at once – "Bulk correction (Excel)" at the top of the Muster** (the HR Admin, the HO HR,
+  the Super Admin): export the month, write P / HD / L where it says A, import it, look at what will change, one reason, "Set
+  right" – only in the person's favour; with an attendance policy that names approvers the file waits in Approvals. **One place
+  to set attendance right: the Muster** – a day and many days.
+* **Location tracking** (20-11-2026): where the people are WHILE ON DUTY – from their IN to their OUT, every 5 minutes from the
+  phone; nothing before IN or after OUT. **Live** (on the map and in a list: at a work place, moving, outside, no signal over 30
+  minutes), **A person's day** (his route, where and how long, the distance – any day of the last 30), **Settings** (on for everybody;
+  off for a person or for some dates, with the reason). Kept 30 days, then deleted by itself; never in a backup. Who: HO HR, Super
+  Admin, and the site's HR as Site HR access gives it. The employee's phone says "Location shared with HR" while it is on.
 * **Requests:** an employee asks from the app to set a day gone right (forgot OUT, no network, worked at another place …). The HR
   office approves or refuses with the reason (with two levels: first his reporting person). Approved = the day's new entry.
 * Late / half day: by the site's rules and the Late & early policy (for example so many late days a month free, each later one a
@@ -207,7 +226,7 @@ the same piece of work.
   the reason; **tick** people (or "Select all") → **Make the balance 0** – the whole balance taken off at once with one reason (kept
   in the record; days can be added back). The Super Admin sees every site's: the site switch → "All sites".
 * **Approvals** page: overtime and comp-off of a month (found from the muster, counted only after verify and approve), a bulk
-  correction of a month from Excel (only in the person's favour), opening balances of many people from one sheet, extra leave,
+  correction that waits for approval (it is made in the Muster), opening balances of many people from one sheet, extra leave,
   bank changes (HO HR / Super Admin).
 
 ## 11. The month (Payroll → Month verification)

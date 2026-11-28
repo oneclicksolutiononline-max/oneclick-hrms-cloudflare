@@ -11,6 +11,8 @@
   var PAGES = [['attendance', 'Attendance'], ['places', 'Work places'], ['phones', 'Phones']];
   var CAT = { staff: 'Staff', operator: 'Operator', driver: 'Driver', labour: 'Labour' };
   var isAdmin = function () { return A.me && (A.me.user.role === 'admin' || A.me.user.role === 'super'); };
+  // (20-11-2026) "Site HR access": the buttons of a thing the HO HR / Super Admin gave this site's HR Admin / HR User (hr.js HRCAN)
+  var can = function (k) { return window.HRCAN ? window.HRCAN(k) : isAdmin(); };
   var dmy = function (d) { return d ? String(d).slice(0, 10).split('-').reverse().join('-') : ''; };
   var stamp = function (iso) { var t = Date.parse(iso); return isNaN(t) ? '' : dmy(new Date(t + 19800000).toISOString()) + ' ' + new Date(t + 19800000).toISOString().slice(11, 16); };
   function toast(t, bad) { var e = $('toast'); e.textContent = t; e.className = bad ? 'bad' : ''; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, bad ? 8000 : 3500); }
@@ -62,7 +64,7 @@
         if (p.why && p.why.length) how.appendChild(el('div', 'muted', p.why.join('; ') + (p.decided ? ' — ' + p.decided.by + (p.decided.note ? ': ' + p.decided.note : '') : ''))); tr.appendChild(how);
         var ph = el('td'), see = function () { api('punchSelfie', { id: p.id }).then(function (x) { $('ph_img').src = x.url; $('ph_title').textContent = p.name + ' – ' + (p.kind === 'in' ? 'IN' : 'OUT') + ' ' + p.time; show('dlg_photo'); }, fail); };
         if (window.HRDASH && window.HRDASH.thumb) ph.appendChild(window.HRDASH.thumb(p.id, p.name + ' – ' + (p.kind === 'in' ? 'IN' : 'OUT') + ' ' + p.time, shown++ < 30)); else ph.appendChild(btn('sm ghost', 'See', see)); tr.appendChild(ph);
-        var act = el('td'); if (A.review && isAdmin()) { act.appendChild(btn('sm', 'Accept', function () { decide(p, 'accepted'); })); var no = btn('sm ghost', 'Refuse', function () { decide(p, 'refused'); }); no.style.marginLeft = '6px'; act.appendChild(no); } tr.appendChild(act);
+        var act = el('td'); if (A.review && can('review')) { act.appendChild(btn('sm', 'Accept', function () { decide(p, 'accepted'); })); var no = btn('sm ghost', 'Refuse', function () { decide(p, 'refused'); }); no.style.marginLeft = '6px'; act.appendChild(no); } tr.appendChild(act);
         t.body.appendChild(tr);
       });
       if (!r.punches.length) t.box.appendChild(el('p', 'none', A.review ? 'Nothing is waiting.' : many ? 'No punch from ' + dmy(r.from) + ' to ' + dmy(r.to) + '.' : 'No punch on ' + dmy(r.day) + ' yet.'));
@@ -137,18 +139,18 @@
         top.appendChild(left); top.appendChild(num); card.appendChild(top);
         if (!who.length) { var l0 = el('div', ''); l0.style.margin = '10px 0 0'; l0.appendChild(redTag(p.on ? 'Nobody yet – nobody can mark here' : 'Nobody')); card.appendChild(l0); }
         if (A.open[p.id] && who.length) {
-          var t2 = table(['Employee', 'Category', 'His work places'].concat(isAdmin() ? [''] : [])); t2.box.style.margin = '12px 0 0'; t2.box.style.boxShadow = 'none'; t2.box.style.border = '1px solid #E3EAF6';
+          var t2 = table(['Employee', 'Category', 'His work places'].concat(can('places') ? [''] : [])); t2.box.style.margin = '12px 0 0'; t2.box.style.boxShadow = 'none'; t2.box.style.border = '1px solid #E3EAF6';
           who.forEach(function (e) {
             var tr = el('tr'); tr.style.cursor = 'default'; tr.appendChild(face(el('td', 'nm', e.name + ' · ' + e.code), e.code)); tr.appendChild(el('td', '', CAT[e.category] || ''));
             var at = el('td'); at.style.whiteSpace = 'normal'; e.places.forEach(function (pid) { var sp = el('span', 'st s-active', nameOf(d.places, pid)); sp.style.marginRight = '6px'; sp.style.display = 'inline-block'; sp.style.marginBottom = '3px'; at.appendChild(sp); }); tr.appendChild(at);
-            if (isAdmin()) { var ac = el('td'); ac.style.whiteSpace = 'nowrap'; ac.style.textAlign = 'right';
+            if (can('places')) { var ac = el('td'); ac.style.whiteSpace = 'nowrap'; ac.style.textAlign = 'right';
               ac.appendChild(btn('sec', 'Change his places', function () { A.pview = 'person'; A.pedit = e.id; A.pq = e.code; A.pcat = ''; A.pnone = false; drawMap(); }));
               var out = btn('sec', 'Take out of here', function () { sendPeople({ place_id: p.id, remove: [e.id] }); }); out.style.marginLeft = '8px'; ac.appendChild(out); tr.appendChild(ac); }
             t2.body.appendChild(tr);
           });
           card.appendChild(t2.box);
         }
-        if (isAdmin()) { var tb = el('div', 'tools'); tb.style.margin = '12px 0 0'; tb.appendChild(btn('pri', '+ Add people', function () { A.pview = 'person'; A.target = p.id; A.pnone = false; A.pedit = ''; drawMap(); })); card.appendChild(tb); }
+        if (can('places')) { var tb = el('div', 'tools'); tb.style.margin = '12px 0 0'; tb.appendChild(btn('pri', '+ Add people', function () { A.pview = 'person'; A.target = p.id; A.pnone = false; A.pedit = ''; drawMap(); })); card.appendChild(tb); }
         root.appendChild(card);
       });
       return;
@@ -161,7 +163,7 @@
     tools.appendChild(q); tools.appendChild(cat); tools.appendChild(nl); root.appendChild(tools);
     var find = (A.pq || '').trim().toLowerCase(), rows = d.people.filter(function (e) { return (!find || (e.name + ' ' + e.code).toLowerCase().indexOf(find) > -1) && (!A.pcat || e.category === A.pcat) && (!A.pnone || (!e.places.length && !e.anywhere)); });
     var ids = Object.keys(A.psel).filter(function (k) { return A.psel[k] && d.people.some(function (e) { return e.id === k; }); });
-    if (isAdmin()) {
+    if (can('places')) {
       // many at once: tick them (or paste their codes – a column of Excel), choose the place, add or take
       var bar = el('div', 'tools'); bar.id = 'pm_bulk'; var cnt = el('b', '', ids.length + ' chosen'); cnt.style.alignSelf = 'center'; bar.appendChild(cnt);
       var codes = el('input'); codes.id = 'pm_codes'; codes.placeholder = 'Paste codes (from Excel) to tick them'; codes.setAttribute('aria-label', 'Paste employee codes'); codes.style.flex = '1';
@@ -172,10 +174,10 @@
       var ba = btn('pri', 'Add to this place', go('add')); ba.id = 'pm_add'; var br = btn('sec', 'Take from this place', go('remove')); br.id = 'pm_take'; bar.appendChild(ba); bar.appendChild(br); root.appendChild(bar);
     }
     var all = el('th'), ca = el('input'); ca.type = 'checkbox'; ca.setAttribute('aria-label', 'Choose all shown'); ca.checked = rows.length > 0 && rows.every(function (e) { return A.psel[e.id]; }); ca.onchange = function () { rows.forEach(function (e) { A.psel[e.id] = ca.checked; }); drawMap(); }; all.appendChild(ca);
-    var t = table((isAdmin() ? [all] : []).concat(['Employee', 'Category', 'Can mark at', 'Last marked at']).concat(isAdmin() ? [''] : []));
+    var t = table((can('places') ? [all] : []).concat(['Employee', 'Category', 'Can mark at', 'Last marked at']).concat(can('places') ? [''] : []));
     rows.forEach(function (e) {
       var tr = el('tr'); tr.style.cursor = 'default';
-      if (isAdmin()) { var c = el('td'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!A.psel[e.id]; cb.setAttribute('aria-label', 'Choose ' + e.name); cb.onchange = function () { A.psel[e.id] = cb.checked; drawMap(); }; c.appendChild(cb); tr.appendChild(c); }
+      if (can('places')) { var c = el('td'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!A.psel[e.id]; cb.setAttribute('aria-label', 'Choose ' + e.name); cb.onchange = function () { A.psel[e.id] = cb.checked; drawMap(); }; c.appendChild(cb); tr.appendChild(c); }
       tr.appendChild(face(el('td', 'nm', e.name + ' · ' + e.code), e.code)); tr.appendChild(el('td', '', CAT[e.category] || ''));
       var at = el('td'); at.style.whiteSpace = 'normal';
       // (19-11-2026) "Anywhere": he may mark from any place (given by the HR office, up to its date)
@@ -185,9 +187,9 @@
       // (14-11-2026) the work places of another site he was given – named with their site
       (e.guest || []).forEach(function (pid) { var o = (d.others || []).filter(function (x) { return x.places.some(function (p) { return p.id === pid; }); })[0]; if (!o) return; var sp = el('span', 'st pm-gchip', o.name + ' · ' + nameOf(o.places, pid)); sp.style.cssText = 'margin:0 6px 3px 0;display:inline-block;background:#E4E8FB;color:#3B49B8'; at.appendChild(sp); });
       tr.appendChild(at); tr.appendChild(el('td', 'muted', lastText(e, d)));
-      if (isAdmin()) { var ch = el('td'); ch.style.textAlign = 'right'; var cbn = btn('sec', A.pedit === e.id ? 'Close' : 'Change', function () { A.pedit = A.pedit === e.id ? '' : e.id; drawMap(); }); cbn.className = 'sec pm-change'; ch.appendChild(cbn); tr.appendChild(ch); }
+      if (can('places')) { var ch = el('td'); ch.style.textAlign = 'right'; var cbn = btn('sec', A.pedit === e.id ? 'Close' : 'Change', function () { A.pedit = A.pedit === e.id ? '' : e.id; drawMap(); }); cbn.className = 'sec pm-change'; ch.appendChild(cbn); tr.appendChild(ch); }
       t.body.appendChild(tr);
-      if (isAdmin() && A.pedit === e.id) {
+      if (can('places') && A.pedit === e.id) {
         // his work places, one or several: tick what he may mark at, save
         var er = el('tr'); er.style.cursor = 'default'; er.className = 'pm-edit'; var ec = el('td'); ec.colSpan = 6; ec.style.background = '#F6F8FC'; ec.style.whiteSpace = 'normal';
         ec.appendChild(el('div', 'muted', 'Where ' + e.name + ' may mark attendance – tick one or several:')); var pick = {}; e.places.forEach(function (pid) { pick[pid] = true; });
@@ -243,17 +245,17 @@
     var root = $('p_att'), d = A.data; root.textContent = ''; viewBar(root); var ids = Object.keys(A.sel).filter(function (k) { return A.sel[k] && d.places.some(function (p) { return p.id === k; }); });
     var tools = el('div', 'tools'), pf = el('select'); pf.setAttribute('aria-label', 'Project'); opt(pf, '', 'All projects', !A.proj); d.projects.forEach(function (p) { opt(pf, p.id, p.name + (p.active ? '' : ' (off)'), A.proj === p.id); }); pf.onchange = function () { A.proj = pf.value; drawPlaces(); }; tools.appendChild(pf);
     var gap = el('span'); gap.style.flex = '1'; tools.appendChild(gap);
-    if (isAdmin()) {
+    if (can('places')) {
       if (ids.length) tools.appendChild(btn('pri', 'Change the ' + ids.length + ' chosen…', function () { bulk(ids); }));
       tools.appendChild(btn('sec', 'Projects', projects)); tools.appendChild(btn('sec', 'Add many (a list)', many)); tools.appendChild(btn('pri', '+ Add work place', function () { place(null); }));
     }
     root.appendChild(tools);
     var rows = d.places.filter(function (p) { return !A.proj || p.project_id === A.proj; });
     var all = el('th'), ca = el('input'); ca.type = 'checkbox'; ca.setAttribute('aria-label', 'Choose all'); ca.checked = rows.length > 0 && rows.every(function (p) { return A.sel[p.id]; }); ca.onchange = function () { rows.forEach(function (p) { A.sel[p.id] = ca.checked; }); drawPlaces(); }; all.appendChild(ca);
-    var t = table((isAdmin() ? [all] : []).concat(['Work place', 'Kind', 'Project', 'How big', 'For whom', 'From', 'Status']));
+    var t = table((can('places') ? [all] : []).concat(['Work place', 'Kind', 'Project', 'How big', 'For whom', 'From', 'Status']));
     rows.forEach(function (p) {
       var tr = el('tr'); tr.tabIndex = 0;
-      if (isAdmin()) { var c = el('td'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!A.sel[p.id]; cb.setAttribute('aria-label', 'Choose ' + p.name); cb.onclick = function (ev) { ev.stopPropagation(); }; cb.onchange = function () { A.sel[p.id] = cb.checked; drawPlaces(); }; c.appendChild(cb); c.onclick = function (ev) { ev.stopPropagation(); }; tr.appendChild(c); }
+      if (can('places')) { var c = el('td'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!A.sel[p.id]; cb.setAttribute('aria-label', 'Choose ' + p.name); cb.onclick = function (ev) { ev.stopPropagation(); }; cb.onchange = function () { A.sel[p.id] = cb.checked; drawPlaces(); }; c.appendChild(cb); c.onclick = function (ev) { ev.stopPropagation(); }; tr.appendChild(c); }
       tr.appendChild(el('td', 'nm', p.name)); tr.appendChild(el('td', '', nameOf(d.kinds.map(function (k) { return { id: k.key, name: k.name }; }), p.kind))); tr.appendChild(el('td', '', nameOf(d.projects, p.project_id)));
       tr.appendChild(el('td', '', size(p))); var w = el('td', '', whom(p)); w.style.whiteSpace = 'normal'; tr.appendChild(w); tr.appendChild(el('td', '', dmy(p.valid_from)));
       var s = el('td'); s.appendChild(el('span', 'st ' + (p.active ? 's-active' : 's-left'), p.active ? 'On' : 'Off')); tr.appendChild(s);
@@ -261,41 +263,38 @@
     });
     if (!rows.length) t.box.appendChild(el('p', 'none', 'No work place yet. Attendance can be marked only inside a work place – add the first one.'));
     // (13-11-2026, the picture he approved) the list and, beside it, ONE map with every work place of the list – press a place on the map to open it
-    var split = el('div', 'wp-split'), mb = el('div', 'wp-all'); mb.id = 'wp_all'; mb.setAttribute('aria-label', 'Map of the work places'); split.appendChild(t.box); split.appendChild(mb); root.appendChild(split); allMap(mb, rows);
+    var split = el('div', 'wp-split'), mb = el('div', 'wp-all'); mb.id = 'wp_all'; mb.setAttribute('aria-label', 'Map of the work places'); var side = el('div', 'wp-side'); split.appendChild(t.box); split.appendChild(side); root.appendChild(split);
+    /* (21-11-2026, asked: "map madhe search option de – mi location search kru n direct ethun pn karu shakel") SEARCH ON THE MAP: a
+     * name, a Google Maps link or coordinates → the map goes there with a pin, and "Add work place here" opens the form with that
+     * point as its middle. Nothing is saved by the search. */
+    var sb = el('form', 'wp-find'), q = el('input'), go = btn('pri', 'Search', function () {}), out = el('div', 'wp-found'); q.type = 'search'; q.id = 'wp_q'; q.placeholder = 'Search a place – or paste a Google Maps link / coordinates'; q.setAttribute('aria-label', 'Search a place on the map'); go.type = 'submit'; out.hidden = true;
+    sb.appendChild(q); sb.appendChild(go); side.appendChild(sb); side.appendChild(out); side.appendChild(mb); allMap(mb, rows);
+    sb.onsubmit = function (ev) {
+      ev.preventDefault(); out.hidden = false; out.className = 'wp-found'; out.textContent = 'Searching…'; go.disabled = true;
+      window.GMAP.find(q.value).then(function (r) {
+        go.disabled = false; out.textContent = '';
+        if (r.error) { out.className = 'wp-found bad'; out.textContent = r.error === 'empty' ? 'Type a place, or paste a Google Maps link or coordinates.' : r.error === 'none' ? 'Not found. Open the place in Google Maps, copy the link from the address bar (it has the numbers after "@") and paste it here – or type the coordinates, e.g. 19.2813, 73.0483.' : (r.error === 'nomap' ? 'Search by name needs the Google map, which did not load here.' : 'Google did not answer the search by name' + (r.why ? ' (' + r.why + ')' : '') + '.') + ' Paste a Google Maps link (with the numbers after "@") or the coordinates, e.g. 19.2813, 73.0483.'; return; }
+        allMap(mb, rows); A.amap.pin(r.lat, r.lng, '#0A1B44', '+', r.name || 'Found').center(r.lat, r.lng, 16);
+        var tx = el('div'); tx.appendChild(el('b', '', r.name || 'Found')); tx.appendChild(el('small', '', r.lat + ', ' + r.lng)); out.appendChild(tx);
+        if (can('places')) out.appendChild(btn('pri', '+ Add work place here', function () { place(null, { lat: r.lat, lng: r.lng, name: (r.name || '').split(',')[0].slice(0, 60) }); }));
+      }, function () { go.disabled = false; out.className = 'wp-found bad'; out.textContent = 'The search did not answer – try again.'; });
+    };
   }
   function allMap(box, rows) {
-    if (A.amap) { try { A.amap.remove(); } catch (e) { /* its box is gone already */ } A.amap = null; }
-    var L = window.L; if (!L) { box.className = 'wp-all none'; box.textContent = 'The map did not load – the list works as before.'; return; }
-    var m = A.amap = L.map(box, { zoomControl: true, attributionControl: true }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
-    var pts = [];
-    rows.forEach(function (o) {
-      var g = shapeOf(o, { color: o.active ? '#D2001A' : '#8A94A8', weight: 2, fillOpacity: o.active ? 0.16 : 0.06 }); if (!g) return; g.addTo(m);
-      var each = function (l) { if (l.bindTooltip) l.bindTooltip(o.name + (o.active ? '' : ' (off)')); if (l.on) l.on('click', function () { place(o); }); }; if (g.eachLayer && !g.getLatLng) g.eachLayer(each); else each(g);
-      (o.shape === 'circle' ? [[o.lat, o.lng]] : (o.points || [])).forEach(function (q) { pts.push(q); });
-    });
-    if (pts.length) m.fitBounds(L.latLngBounds(pts).pad(0.35), { maxZoom: 16 }); else m.setView([20.6, 78.9], 5);
-    setTimeout(function () { if (A.amap === m) m.invalidateSize(); }, 80);
+    if (A.amap) { try { A.amap.destroy(); } catch (e) { /* its box is gone already */ } A.amap = null; }
+    var m = A.amap = window.GMAP.map(box);      // Google Maps when the key is set (init.maps), else OpenStreetMap
+    rows.forEach(function (o) { m.place(o, { color: o.active ? '#D2001A' : '#8A94A8', fillOpacity: o.active ? 0.16 : 0.06, tip: o.name + (o.active ? '' : ' (off)'), onClick: function () { place(o); } }); });
+    m.fit(0.35, 16);
   }
-  // ---- the map of one work place ----
+  // ---- the map of one work place (the editor: click to set the middle / add the corners or the road) ----
   function mapStart(p) {
-    if (A.map) { A.map.remove(); A.map = null; }
-    var L = window.L, box = $('wp_map'); if (!L) { box.textContent = 'The map did not load – type the latitude and longitude.'; return; }
-    var m = A.map = L.map(box, { zoomControl: true, attributionControl: true }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
-    A.draw = L.layerGroup().addTo(m); var others = L.layerGroup().addTo(m), pts = [];
-    (A.data.places || []).forEach(function (o) { if (p && o.id === p.id) return; var g = shapeOf(o, { color: '#8A94A8', weight: 1, fillOpacity: 0.08 }); if (g) { g.addTo(others); g.bindTooltip(o.name); (o.shape === 'circle' ? [[o.lat, o.lng]] : o.points).forEach(function (q) { pts.push(q); }); } });
+    if (A.map) { try { A.map.destroy(); } catch (e) { /* gone */ } A.map = null; }
+    var m = A.map = window.GMAP.map($('wp_map'));
+    (A.data.places || []).forEach(function (o) { if (p && o.id === p.id) return; m.place(o, { color: '#8A94A8', weight: 1, fillOpacity: 0.08, tip: o.name }); });
     var own = p ? (p.shape === 'circle' ? [[p.lat, p.lng]] : p.points) : [];
-    if (own.length) m.fitBounds(L.latLngBounds(own).pad(0.6), { maxZoom: 17 }); else if (pts.length) m.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 15 }); else m.setView([20.6, 78.9], 5);
-    m.on('click', function (ev) { if (!isAdmin()) return; var la = Math.round(ev.latlng.lat * 1e6) / 1e6, lo = Math.round(ev.latlng.lng * 1e6) / 1e6; if ($('wp_shape').value === 'circle') { $('wp_lat').value = la; $('wp_lng').value = lo; } else { A.edit.points.push([la, lo]); } redraw(); });
-    setTimeout(function () { m.invalidateSize(); redraw(); }, 60);
-  }
-  function shapeOf(o, style) {
-    var L = window.L;
-    if (o.shape === 'circle') return isFinite(o.lat) && isFinite(o.lng) && o.radius_m > 0 ? L.circle([o.lat, o.lng], Object.assign({ radius: o.radius_m }, style)) : null;
-    if (!o.points || !o.points.length) return null;
-    if (o.shape === 'polygon') return o.points.length > 2 ? L.polygon(o.points, style) : L.polyline(o.points, style);
-    var g = L.layerGroup(); L.polyline(o.points, style).addTo(g);      // along the road: the line and its width (drawn to scale as circles on its points)
-    if (o.radius_m > 0) o.points.forEach(function (q) { L.circle(q, Object.assign({ radius: o.radius_m }, style, { weight: 0 })).addTo(g); });
-    return g;
+    if (own.length) m.fitTo(own, 0.6, 17); else m.fit(0.3, 15);      // the place being changed, else the other places, else India
+    m.onClick(function (la, lo) { if (!can('places')) return; la = Math.round(la * 1e6) / 1e6; lo = Math.round(lo * 1e6) / 1e6; if ($('wp_shape').value === 'circle') { $('wp_lat').value = la; $('wp_lng').value = lo; } else { A.edit.points.push([la, lo]); } redraw(); });
+    redraw();
   }
   function now() { return { shape: $('wp_shape').value, lat: parseFloat($('wp_lat').value), lng: parseFloat($('wp_lng').value), radius_m: parseInt($('wp_rad').value, 10), points: A.edit.points }; }
   function redraw() {
@@ -303,9 +302,7 @@
     $('wp_rad_lab').textContent = sh === 'corridor' ? 'Metres on each side *' : 'Radius in metres *';
     $('wp_help').textContent = sh === 'circle' ? 'Click the map on the middle of the place (or type / paste the latitude and longitude).' : sh === 'polygon' ? 'Click the corners of the area on the map, one after the other.' : 'Click along the road on the map, from one end to the other.';
     $('wp_count').textContent = A.edit.points.length + ' points';
-    if (!A.map) return; A.draw.clearLayers(); var o = now(), g = shapeOf(o, { color: '#D2001A', weight: 2, fillOpacity: 0.18 }); if (g) g.addTo(A.draw);
-    if (sh === 'circle' && isFinite(o.lat) && isFinite(o.lng)) window.L.circleMarker([o.lat, o.lng], { radius: 5, color: '#0A1B44', fillOpacity: 1 }).addTo(A.draw);
-    if (sh !== 'circle') o.points.forEach(function (q) { window.L.circleMarker(q, { radius: 4, color: '#0A1B44', fillOpacity: 1 }).addTo(A.draw); });
+    if (A.map) A.map.editDraw(now());      // the shape being made (red) + its points; the helper clears the last one
   }
   function whomBox() {
     var sc = $('wp_scope').value, box = $('wp_vals'); box.textContent = ''; box.hidden = sc === 'all'; $('wp_people').hidden = sc !== 'people';
@@ -318,8 +315,8 @@
     var inp = $('wp_find'), box = $('wp_find_list');
     api('empPick', { q: inp.value }).then(function (r) { box.textContent = ''; r.rows.filter(function (x) { return !A.people.some(function (y) { return y.id === x.id; }); }).forEach(function (x) { box.appendChild(btn('', x.name + ' (' + x.code + ')', function () { A.people.push(x); inp.value = ''; box.hidden = true; whomBox(); })); }); box.hidden = !box.childNodes.length; }, function () { box.hidden = true; });
   }
-  function place(p) {
-    var d = A.data, adm = isAdmin(); A.edit = { id: p ? p.id : '', points: p && p.shape !== 'circle' ? p.points.slice() : [], values: p ? (p.scope_values || []).slice() : [] }; A.people = [];
+  function place(p, at) {      // at: { lat, lng, name } – a new place at a point found on the map
+    var d = A.data, adm = can('places'); A.edit = { id: p ? p.id : '', points: p && p.shape !== 'circle' ? p.points.slice() : [], values: p ? (p.scope_values || []).slice() : [] }; A.people = [];
     $('wp_title').textContent = p ? p.name : 'New work place'; err('wp_err', null); $('wp_name').value = p ? p.name : '';
     var k = $('wp_kind'); k.textContent = ''; d.kinds.forEach(function (x) { opt(k, x.key, x.name, p ? p.kind === x.key : x.key === 'site'); });
     var pr = $('wp_proj'); pr.textContent = ''; opt(pr, '', '– none –'); d.projects.filter(function (x) { return x.active || (p && p.project_id === x.id); }).forEach(function (x) { opt(pr, x.id, x.name, p ? p.project_id === x.id : A.proj === x.id); });
@@ -327,7 +324,8 @@
     $('wp_scope').value = p ? p.scope : 'all'; $('wp_from').value = p ? p.valid_from : ''; $('wp_on').checked = p ? p.active : true; $('wp_find').value = ''; $('wp_find_list').hidden = true;
     $('wp_save').hidden = !adm; $('wp_del').hidden = !adm || !p; $('wp_del_box').hidden = true; $('wp_why').value = '';
     Array.prototype.forEach.call($('wp_form').querySelectorAll('input,select'), function (i) { if (i.id !== 'wp_why') i.disabled = !adm; });
-    var open = function () { whomBox(); show('dlg_place'); mapStart(p); };
+    if (!p && at) { $('wp_lat').value = at.lat; $('wp_lng').value = at.lng; $('wp_name').value = at.name || ''; }
+    var open = function () { whomBox(); show('dlg_place'); mapStart(p); if (!p && at) { A.map.fitTo([[at.lat, at.lng]], 0.6, 17); redraw(); } };
     if (p && p.scope === 'people' && p.people.length) api('empList', { q: '' }).then(function (r) { A.people = r.rows.filter(function (e) { return p.people.indexOf(e.id) > -1; }).map(function (e) { return { id: e.id, code: e.code, name: e.name }; }); open(); }, function () { open(); }); else open();
   }
   function placeSave(ev) {
@@ -384,7 +382,7 @@
       r.devices.forEach(function (d) {
         var tr = el('tr'); tr.style.cursor = 'default'; tr.appendChild(el('td', '', d.code)); tr.appendChild(face(el('td', 'nm', d.name), d.code)); tr.appendChild(el('td', '', (d.model || 'Phone') + (d.os ? ' · ' + d.os : '') + ' · …' + d.mark)); tr.appendChild(el('td', '', stamp(d.bound_at)));
         var s = el('td'); s.style.whiteSpace = 'normal'; s.appendChild(el('span', 'st ' + (d.active ? 's-active' : 's-left'), d.active ? 'In use' : 'Released')); if (!d.active) s.appendChild(el('div', 'muted', stamp(d.released_at) + ' · ' + d.released_by + ' · ' + d.release_reason)); tr.appendChild(s);
-        var a = el('td'); if (d.active && isAdmin()) a.appendChild(btn('sm ghost', 'Release…', function () { release(d); })); tr.appendChild(a); t.body.appendChild(tr);
+        var a = el('td'); if (d.active && can('phones')) a.appendChild(btn('sm ghost', 'Release…', function () { release(d); })); tr.appendChild(a); t.body.appendChild(tr);
       });
       if (!r.devices.length) t.box.appendChild(el('p', 'none', 'No phone is tied yet – it happens by itself at a person\'s first punch.'));
       // (13-11-2026, the picture he approved) the counts on top; the tied phones and the refused tries side by side
@@ -407,9 +405,9 @@
     if (wired) return; wired = true;
     $('wp_form').onsubmit = placeSave; $('wp_del').onclick = placeRemove;
     ['wp_shape', 'wp_lat', 'wp_lng', 'wp_rad'].forEach(function (i) { $(i).oninput = redraw; $(i).onchange = redraw; });
-    ['wp_lat', 'wp_lng'].forEach(function (i) { $(i).addEventListener('change', function () { var la = parseFloat($('wp_lat').value), lo = parseFloat($('wp_lng').value); if (A.map && isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) A.map.setView([la, lo], Math.max(A.map.getZoom(), 16)); }); });      // typed: the map goes there
+    ['wp_lat', 'wp_lng'].forEach(function (i) { $(i).addEventListener('change', function () { var la = parseFloat($('wp_lat').value), lo = parseFloat($('wp_lng').value); if (A.map && isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) A.map.center(la, lo, 16); }); });      // typed: the map goes there
     // "18.5204, 73.8567" pasted into the latitude (as a map gives it): both boxes are filled
-    $('wp_lat').addEventListener('paste', function (ev) { var t = (ev.clipboardData || window.clipboardData).getData('text'), m = /^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(t || ''); if (m) { ev.preventDefault(); $('wp_lat').value = m[1]; $('wp_lng').value = m[2]; redraw(); if (A.map) A.map.setView([+m[1], +m[2]], 17); } });
+    $('wp_lat').addEventListener('paste', function (ev) { var t = (ev.clipboardData || window.clipboardData).getData('text'), m = /^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(t || ''); if (m) { ev.preventDefault(); $('wp_lat').value = m[1]; $('wp_lng').value = m[2]; redraw(); if (A.map) A.map.center(+m[1], +m[2], 17); } });
     $('wp_undo').onclick = function () { A.edit.points.pop(); redraw(); }; $('wp_clear').onclick = function () { A.edit.points = []; redraw(); };
     $('wp_scope').onchange = function () { A.edit.values = []; whomBox(); }; var pt; $('wp_find').oninput = function () { clearTimeout(pt); pt = setTimeout(pickPeople, 250); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-aclose]'), function (b) { b.onclick = function () { hide(b.dataset.aclose); if (b.dataset.aclose === 'dlg_photo') $('ph_img').removeAttribute('src'); }; });
